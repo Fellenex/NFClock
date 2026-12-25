@@ -84,25 +84,29 @@ Everything is in [device-protected storage](https://developer.android.com/privac
 | `alarm_set_sound` | alarm_set_id, position, sound_id |
 | `sound` | id, title, file_name |
 | `tag` | id, name, code |
-| `session` | alarm_set_id, date, scheduled_start, state, first_alarm_at, alarm_number, alarm_due_at, snoozed_until, clock_offset, boot_count |
+| `session` | alarm_set_id, date, scheduled_start, state, first_alarm_at, alarm_number, alarm_due_at, snoozed_until |
+| `last_sync` | time, clock_offset, boot_count, time_zone |
 | `settings` | clock_style, vibration_pattern, default_sound_id |
 
 - `interval_minutes` is the snooze interval in Classic mode and the gap in Marathon mode.
 - `days` with nothing selected means every day.
-- `session` holds one run of an alarm set. `date` is the day the set starts.
+- `session` holds one run of an alarm set. `date` is the day the set starts. Its key is the alarm set plus `scheduled_start`, because a date can come round twice for a traveller.
+- `last_sync` is a single row, updated by every `sync()`. `clock_offset` is the clock time minus the time since the phone started, so it changes only when someone or something changes the clock. It is only compared within one `boot_count`.
 - `active_from` is when the set was last switched on or had its schedule changed. Start times before it are ignored. Without it, saving an 08:00 to 09:00 set at 08:30 would make it ring at once.
 - Every moment, such as `active_from` and all the session times, is stored as a fixed instant, not a local time. Only an alarm set's own start and end are local times.
 
 | Session column | Meaning |
 |---|---|
 | `scheduled_start` | When the set was due to start. Never changes. |
-| `first_alarm_at` | The time that alarm 1 counts from. Later alarms are fixed intervals after it. |
+| `state` | One of the states in the domain model, or `passed`: the whole window went by without ringing |
+| `first_alarm_at` | The time that alarm 1 counts from. Later alarms are fixed intervals after it. Empty if the session never rang. |
 | `alarm_due_at` | When the current alarm was due, even if the phone started ringing later. The 10-minute limit counts from here. |
-| `clock_offset`, `boot_count` | Used to notice that the clock was changed while the session was in progress |
 
 In Kotlin, mode and silencing style are sealed types, so a Classic alarm with an end time cannot exist in code.
 
-**Sounds are copied into the app when chosen.** The copy still plays if the original is deleted or moved, or if the phone restarts and has not been unlocked. A copy is deleted when nothing uses it any more. If a copy cannot be played, the app plays its bundled sound.
+**Sounds come from two places.** The form lists the phone's built-in alarm sounds with `RingtoneManager`, and opens Android's file picker for the user's own files. Neither needs a permission.
+
+**Sounds are copied into the app when chosen.** If the copy fails, the form says so and the sound is not added. The copy still plays if the original is deleted or moved, or if the phone restarts and has not been unlocked. A copy is deleted when nothing uses it any more. If a copy cannot be played, the app plays its bundled sound.
 
 **Android's automatic backup is switched off.** Backup is out of scope, and a partly restored alarm clock is worse than an empty one.
 
@@ -113,8 +117,8 @@ In Kotlin, mode and silencing style are sealed types, so a Classic alarm with an
 `AlarmEngine.sync()` is idea 2. It reads the stored state and the current time, then:
 
 1. **Moves the current session on.** It works out which alarm should be ringing, or whether the time limit has passed.
-2. **Removes sessions left by a wrong clock.** See [clock changes](#clock-and-time-zone-changes).
-3. **Finds the sets that are due.** For each switched-on set, it takes the most recent start time. The set is due if that is not before `active_from` and it has no session yet. If its whole window has already passed, for example because the phone was off, it is recorded as missed.
+2. **Removes sessions left by a wrong clock or time zone**, if either has changed or the phone has restarted since the last sync. See [clock changes](#clock-and-time-zone-changes).
+3. **Finds the sets that are due.** For each switched-on set, it takes the most recent start time. The set is due if that is not before `active_from` and it has no session yet. If its whole window has already passed, for example because the phone was off, it is recorded as `passed`, with a "missed alarm" notification.
 4. **Settles overlaps.** It takes the due sets in order of start time, then of creation, and compares each with the session in progress. At most one session is left active. This order also decides ties after a restart.
 5. **Saves** the result.
 6. **Sets the next alarms** with Android.
@@ -146,11 +150,29 @@ Every request names the alarm set and session it is for. The engine runs steps 1
 
 ### Clock and time zone changes
 
-- **An active session ignores them.** It runs on elapsed time. If `clock_offset` shows that the clock was changed, the session's times move by the same amount. Moving the clock forward therefore cannot end an alarm early.
+`sync()` compares the clock and time zone with `last_sync`. Clock differences under 2 seconds are ignored.
+
+- **An active session ignores changes.** It runs on elapsed time. If the clock was changed, the session's times move by the same amount. Moving the clock forward therefore cannot end an alarm early.
 - **After a finished session, the same set does not ring again for that date**, unless the two start times are more than 12 hours apart. The exception covers flights across the date line, where the same date comes round twice.
-- **Sessions left by a wrong clock are removed.** These are finished sessions whose start time is now ahead. A session the user ended or skipped is kept if its start is within 4 hours, because skipping early creates exactly that.
-- **If the clock is behind `active_from`**, it has been set back since the save, so `active_from` is ignored. An unwanted ring is better than a missed one.
-- **A window that passes only because the clock or zone changed** is recorded without a "missed alarm" notification.
+- **If the clock is behind `active_from`**, it has been set back since the save, so `active_from` is ignored.
+- **A window that passed because the clock or zone changed** is recorded without a "missed alarm" notification.
+
+Some finished sessions are then removed, so that they cannot block an alarm that is still to come. "Start" and "window" here are worked out again in the current time zone.
+
+| Finished session | Removed when |
+|---|---|
+| `passed` | Its window is no longer over. For example, the phone briefly picked up a neighbouring country's time zone. |
+| Superseded before it rang | Its start is ahead again |
+| Skipped | The clock was set back, and its start is more than 4 hours ahead |
+| Any other | The clock was set back, and its start is ahead again. The time zone changing is not enough, so flying west does not repeat an alarm the user has silenced. |
+
+Where these rules have to guess, they prefer an unwanted ring to a missed one.
+
+**A clock that is wrong after a restart.** A phone whose battery died can start with a clock that is months behind until the network corrects it. If the clock is behind `last_sync` after a restart, it is not trusted until it catches up or is changed. Until then:
+
+- An alarm that was ringing or snoozed rings at once, for up to 10 minutes. Its stored times are left alone, so it continues correctly once the clock is right.
+- No session is removed or recorded as missed, and `last_sync` is not updated.
+- With no active session, sets still ring by the clock as it stands.
 
 ### Android alarms
 
@@ -163,7 +185,9 @@ Only two alarms are ever set with Android. Setting one again replaces the old on
 
 **The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. The receiver also sets a check before it does anything else, which covers a crash partway through `sync()`. The service keeps its own timer for the time limit, and the check alarm is the backup.
 
-On Android 12 and 12L, the user can take away the exact alarm permission. Android then stops the app and cancels its alarms without telling it. The scheduler checks the permission before every call and uses an inexact alarm if it is missing, and the home screen shows a warning.
+On Android 12 and 12L, the user can take away the exact alarm permission. Android then stops the app and cancels its alarms without telling it. Without the permission, Android allows only inexact alarms, and those [may not start a foreground service](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start).
+
+The home screen then warns that alarms will not work, with a link to the setting. As a backup, the scheduler sets an inexact alarm. If the service cannot start, the receiver posts a full-screen notification that plays the alarm sound itself. Android 13 and later are not affected, because users cannot switch off `USE_EXACT_ALARM`.
 
 `setAlarmClock` [works while the phone is idle and may start a foreground service](https://developer.android.com/reference/android/app/AlarmManager).
 
@@ -198,6 +222,7 @@ sequenceDiagram
 - **Staying awake:** the receiver takes a wake lock and the service holds it until ringing stops. The ringing screen keeps the display on, so the phone does not lock again on the way to the tag.
 - **Sound:** looped through the alarm volume. The volume buttons work as normal.
 - **Opening the screen:** the notification carries a full-screen alert. Android opens it only when the phone is locked or its screen is off. Otherwise, or if the user has turned full-screen alerts off, it shows an ordinary alert that opens the screen when tapped.
+- **Turning the display on again:** Android opens the full-screen alert only for a new notification, not an updated one. Each alarm, including each ring after a snooze, therefore uses a new notification ID.
 - **Getting back to the screen:** ringing carries on if the user leaves, because the service owns the sound. Opening NFClock during an active session goes straight to the ringing screen. Android 14 and later [let the user swipe the notification away](https://developer.android.com/about/versions/14/behavior-changes-all), so the service puts it back.
 - **While snoozed:** the service stops and an ordinary notification stays, showing when the alarm rings again. Tapping it opens the ringing screen, where the alarm can be silenced.
 - **Other audio:** NFClock asks other apps to pause and keeps ringing even if one takes over the sound.
@@ -267,7 +292,7 @@ Google's [reference page](https://developer.android.com/reference/android/app/Al
 
 | What | How |
 |---|---|
-| `:domain` rules | Unit tests. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts, clock changes, travel, and requests that arrive just as an alarm starts. |
+| `:domain` rules | Unit tests. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts, clock changes, a wrong clock after a restart, travel, and requests that arrive just as an alarm starts. Random timelines check that no alarm is lost, no session gets stuck, and a second `sync()` changes nothing. |
 | Engine and database | Tests with a fake clock and a fake scheduler |
 | Ringing over the lock screen, restarts, the app being killed or stopped while ringing | Automated tests on the emulator from `task emulator` |
 | NFC | By hand on real phones, because the emulator has no NFC |
@@ -285,7 +310,7 @@ New tasks in `Taskfile.yml`: `build`, `test`, `test:device`, `lint` and `install
 | Google Play must approve the exact alarm and full-screen alert permissions. | Both [list alarm apps as an accepted use](https://support.google.com/googleplay/android-developer/answer/16558241). |
 | Tag reading while locked may differ by manufacturer. | The unlock step works either way. See [the finding](requirements.md#reading-tags-on-a-locked-phone). |
 
-**Ways around an alarm that an app cannot prevent:** turning the phone off, force-stopping or uninstalling the app, clearing its data, turning the volume down, and switching on Total silence. If the phone is turned back on while the set is still in progress, it rings again. After a force stop, Android runs nothing from the app until the user opens it.
+**Ways around an alarm that an app cannot prevent:** turning the phone off, force-stopping or uninstalling the app, clearing its data, turning the volume down, and switching on Total silence. A user can also save a longer screen-tap alarm that starts just after a Classic NFC alarm is due to finish, then snooze until it takes over. That is accepted, because Classic can be snoozed without limit anyway. If the phone is turned back on while the set is still in progress, it rings again. After a force stop, Android runs nothing from the app until the user opens it.
 
 Android 13 and later also have a [Stop button for running apps](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping) in the notification shade. It silences the alarm for up to a minute, until the check alarm brings it back.
 
