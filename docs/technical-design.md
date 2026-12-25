@@ -22,26 +22,32 @@ flowchart TD
     subgraph app[":app"]
         UI["Main screens<br/>home, edit, tags, settings"]
         RA["RingingActivity"]
-        RCV["Receivers<br/>alarm, restart, clock change"]
+        RCV["Receivers<br/>AlarmReceiver, restart, clock change"]
         ENG["AlarmEngine"]
         SVC["RingingService<br/>sound, vibration, notification"]
         SCH["AlarmScheduler"]
         DB[("Room database<br/>and sound files")]
-        NFC["TagReader and TagWriter"]
+        TR["TagReader"]
+        TW["TagWriter"]
     end
     subgraph domain[":domain"]
         RULES["AlarmRules"]
     end
+    subgraph android["Android"]
+        AM["AlarmManager"]
+    end
     UI --> ENG
-    UI --> NFC
+    UI --> TR
+    UI --> TW
     RA --> ENG
-    RA --> NFC
+    RA --> TR
     RCV --> ENG
     ENG --> RULES
     ENG --> DB
     ENG --> SCH
     ENG --> SVC
-    SCH -. "fires later" .-> RCV
+    SCH -- "sets alarms" --> AM
+    AM -. "fires later" .-> RCV
     SVC -. "opens" .-> RA
 ```
 
@@ -52,7 +58,8 @@ flowchart TD
 | `AlarmScheduler` | Sets and cancels alarms with Android's `AlarmManager` |
 | `RingingService` | A foreground service that plays, vibrates and shows the notification while ringing |
 | `RingingActivity` | The screen over the lock screen |
-| `TagReader`, `TagWriter` | Read, recognise and write NFC tags |
+| `TagReader` | Reads a tag and returns its code. Used to register a tag, to silence an alarm and to skip early. |
+| `TagWriter` | Writes the app's code to a tag. Used only when registering. |
 
 ## Technology
 
