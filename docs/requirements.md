@@ -32,7 +32,7 @@ NFClock answers the first with an NFC tag placed far from the bed, and the secon
 **Source** says where each requirement comes from:
 
 - **P1** to **P4**: the poster's phase 1 to 4 text or images
-- **D1** to **D30**: a decision in [decisions.md](decisions.md)
+- **D1** to **D31**: a decision in [decisions.md](decisions.md)
 - **Derived**: not in the poster, but another requirement fails without it
 
 Every requirement here is needed for the first release *(D27)*.
@@ -71,6 +71,7 @@ Every requirement here is needed for the first release *(D27)*.
 | RING-9 | The ringing screen appears over the lock screen and turns the display on. | Derived |
 | RING-10 | Alarms use the phone's alarm volume, not its media or ring volume. The volume buttons work as normal. | Derived, D22 |
 | RING-11 | If two alarm sets overlap, the one that would run latest continues and the other ends for that day. | D20 |
+| RING-12 | During a phone call, an alarm vibrates and plays quietly. It returns to full volume when the call ends. | D31 |
 
 ## Silencing
 

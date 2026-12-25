@@ -201,7 +201,7 @@ sequenceDiagram
 - **Getting back to the screen:** ringing carries on if the user leaves, because the service owns the sound. Opening NFClock during an active session goes straight to the ringing screen. Android 14 and later [let the user swipe the notification away](https://developer.android.com/about/versions/14/behavior-changes-all), so the service puts it back.
 - **While snoozed:** the service stops and an ordinary notification stays, showing when the alarm rings again. Tapping it opens the ringing screen, where the alarm can be silenced.
 - **Other audio:** NFClock asks other apps to pause and keeps ringing even if one takes over the sound.
-- **Phone calls:** *(proposed)* during a call, the alarm vibrates and plays quietly, returning to normal when the call ends.
+- **Phone calls:** during a call, the alarm vibrates and plays quietly, returning to full volume when the call ends. It vibrates even if vibration is off for that alarm set, so it is not missed. The service detects calls from the phone's [audio mode](https://developer.android.com/reference/android/media/AudioManager#getMode()), which needs no permission.
 - **Service type:** `systemExempted`, which is [open to apps holding an exact alarm permission](https://developer.android.com/develop/background-work/services/fgs/service-types).
 
 ### Silencing
@@ -297,7 +297,7 @@ Each step is one pull request that leaves the app working.
 |---|---|---|
 | 1. Project | Remove the 2015 code, which stays in git history. Add both modules, an empty home screen, the new tasks and automated checks on pull requests. | TECH-1, TECH-2, TECH-4, TECH-5 |
 | 2. Rules | All of `:domain`, with tests | SET-3 to SET-9, SET-14, SIL-9 |
-| 3. A basic alarm clock | Database, engine, scheduler, service and ringing screen. Home and a form for Classic alarms with screen tap. Restarts, overlaps, missed alarms and warnings. | SET-1, SET-2, SET-10, SET-11, SET-13, UI-1, UI-2, RING-1, RING-5, RING-6, RING-8 to RING-11, SIL-1, SIL-2, SIL-8, SIL-13, SIL-14, REL-1 to REL-3, REL-5 |
+| 3. A basic alarm clock | Database, engine, scheduler, service and ringing screen. Home and a form for Classic alarms with screen tap. Restarts, overlaps, missed alarms and warnings. | SET-1, SET-2, SET-10, SET-11, SET-13, UI-1, UI-2, RING-1, RING-5, RING-6, RING-8 to RING-12, SIL-1, SIL-2, SIL-8, SIL-13, SIL-14, REL-1 to REL-3, REL-5 |
 | 4. Marathon, snooze and sounds | The rest of the form, choosing sounds, snoozing and Marathon sets | SET-12, UI-4, RING-2 to RING-4, RING-7, SIL-10, REL-4 |
 | 5. NFC | Tags screen, writing tags, silencing by tag, emergency stop | TAG-1 to TAG-7, SIL-3, SIL-4, SIL-6, SIL-7, SIL-12 |
 | 6. Remaining features | Math puzzle, skipping early, Settings | SIL-5, SIL-11, UI-3, UI-5 |

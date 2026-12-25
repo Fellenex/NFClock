@@ -2,7 +2,7 @@
 
 The poster's text and its four generations of mockups disagree in places and leave some behaviour out. This page records how each gap was settled.
 
-Confirmed by the project owner on 2026-12-24.
+Confirmed by the project owner on 2026-12-24, except D31, which was confirmed on 2026-12-25.
 
 ## Alarm sets and scheduling
 
@@ -37,6 +37,7 @@ Confirmed by the project owner on 2026-12-24.
 | D30 | What works while the phone is locked? | Not covered. | Everything except the NFC tap, which Android only allows once the phone is unlocked. |
 | D21 | Where do sounds come from? | Mockups name commercial songs. | The phone's alarm sounds and the user's own audio files. One bundled sound is the backup. |
 | D22 | Can the user turn the volume down while an alarm rings? | Not covered. | Yes. The volume buttons work as normal. |
+| D31 | What does an alarm do during a phone call? | Not covered. | It vibrates and plays quietly, then returns to full volume when the call ends. |
 
 ## NFC tags and release
 
