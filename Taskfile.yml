@@ -1,0 +1,49 @@
+---
+version: '3'
+
+tasks:
+  default:
+    silent: true
+    cmd: task --list
+
+  startup:
+    desc: Start the build tools and adb, building the image the first time
+    # No --build: that replaces the adb container, which disconnects the phone.
+    cmd: docker compose up -d --wait android adb
+
+  rebuild:
+    desc: Rebuild the image after changing the Dockerfile (disconnects any phone or emulator)
+    cmd: docker compose up -d --build --wait android adb
+
+  down:
+    desc: Stop the containers, keeping caches and the phone pairing
+    cmd: docker compose --profile emulator down
+
+  shell:
+    desc: Open a shell with Gradle and the Android SDK
+    interactive: true
+    cmd: docker compose exec android bash
+
+  pair:
+    desc: 'Pair a phone over Wi-Fi, once per phone: `task pair ADDR=192.168.1.20:37123 CODE=123456`'
+    deps: [startup]
+    requires:
+      vars: [ADDR, CODE]
+    cmd: docker compose exec adb adb pair {{.ADDR}} {{.CODE}}
+
+  connect:
+    desc: 'Connect to a paired phone: `task connect ADDR=192.168.1.20:41555`'
+    deps: [startup]
+    requires:
+      vars: [ADDR]
+    cmd: docker compose exec adb adb connect {{.ADDR}}
+
+  devices:
+    desc: List connected phones and emulators
+    deps: [startup]
+    cmd: docker compose exec adb adb devices -l
+
+  emulator:
+    desc: Start an Android 16 emulator without a window (10 GB image, needs KVM, cannot read NFC tags)
+    deps: [startup]
+    cmd: docker compose --profile emulator up -d --wait emulator

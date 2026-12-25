@@ -1,0 +1,57 @@
+---
+services:
+  # Build tools. Stays up so repeat builds reuse the Gradle daemon.
+  android:
+    build: &sdk-build
+      context: docker/android
+      target: sdk
+    image: nfclock-android
+    init: true
+    command: sleep infinity
+    volumes:
+      - .:/workspace
+      - gradle-home:/home/gradle/.gradle
+      - android-home:/home/gradle/.android
+
+  # The adb server. It reaches a phone over Wi-Fi, because Docker Desktop cannot use USB.
+  adb:
+    build: *sdk-build
+    image: nfclock-android
+    init: true
+    command: adb nodaemon server
+    depends_on:
+      - android
+    volumes:
+      - .:/workspace
+      - android-home:/home/gradle/.android
+    healthcheck:
+      test: ["CMD", "adb", "devices"]
+      interval: 5s
+      timeout: 10s
+      retries: 6
+
+  # Optional. Shares the adb container's network so its adb server finds the emulator.
+  emulator:
+    profiles: [emulator]
+    build:
+      context: docker/android
+      target: emulator
+    image: nfclock-emulator
+    init: true
+    devices:
+      - /dev/kvm
+    shm_size: 1gb
+    network_mode: service:adb
+    depends_on:
+      adb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "adb -s emulator-5554 shell getprop sys.boot_completed | grep -q 1"]
+      interval: 5s
+      timeout: 10s
+      start_period: 180s
+
+volumes:
+  gradle-home:
+  # Holds the debug signing key and the phone's Wi-Fi pairing.
+  android-home:
