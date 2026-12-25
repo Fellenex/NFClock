@@ -89,6 +89,7 @@ Every requirement here is needed for the first release *(D27)*.
 | SIL-11 | From 4 hours before a set starts, the user can skip it for that day by completing its silencing action in the app. | D15 |
 | SIL-12 | If the phone is locked when an NFC alarm rings, the ringing screen asks the user to unlock it and then tap the tag. The alarm keeps ringing until the tag is read. Unlocking alone does not silence it. | Derived |
 | SIL-13 | Snooze, screen tap, the math puzzle and the emergency stop all work without unlocking the phone. | D30 |
+| SIL-14 | While an alarm set is ringing or snoozed, the app refuses to save or turn on another set that would take over from it. | Derived |
 
 SIL-8 closes an easy way around the tag: opening the home screen and switching the alarm off.
 
@@ -132,7 +133,7 @@ The phase 4 screens are the visual starting point because they came after user t
 | REL-2 | A restart during an alarm set does not end it. Ringing resumes if the set is still in progress. | Derived |
 | REL-3 | Alarms are recalculated when the time, date or time zone changes. | Derived |
 | REL-4 | If a chosen sound is missing or unplayable, the alarm plays the app's bundled sound. | D21 |
-| REL-5 | If a permission needed for ringing is missing, the app says so before the user relies on an alarm. | Derived |
+| REL-5 | If a missing permission or a phone setting would stop an alarm from ringing, the app says so before the user relies on it. | Derived |
 
 ## Technical constraints
 

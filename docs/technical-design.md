@@ -7,8 +7,8 @@ How NFClock will be built to meet the [requirements](requirements.md). It uses t
 Three ideas shape everything else:
 
 1. **The scheduling rules are plain Kotlin with no Android code.** The rules for ringing, snoozing, overlaps and midnight are where the 2015 app went wrong, so they need fast, thorough tests.
-2. **One function decides what should be happening now.** Every trigger calls it: an alarm firing, a button press, a restart or a clock change. There is no separate recovery code to get wrong.
-3. **Everything needed to ring is stored where it can be read before the first unlock.** That includes the sound files.
+2. **One function decides what should be happening now.** Every trigger calls it: an alarm firing, a button press, a restart or a clock change. Recovery uses the same function instead of separate code.
+3. **Everything needed to ring is stored where it can be read before the first unlock.** That includes the sound files, the receivers, the service and the ringing screen.
 
 ## Structure
 
@@ -84,14 +84,23 @@ Everything is in [device-protected storage](https://developer.android.com/privac
 | `alarm_set_sound` | alarm_set_id, position, sound_id |
 | `sound` | id, title, file_name |
 | `tag` | id, name, code |
-| `session` | alarm_set_id, date, state, started_at, alarm_number, ring_started_at, snoozed_until |
+| `session` | alarm_set_id, date, scheduled_start, state, first_alarm_at, alarm_number, alarm_due_at, snoozed_until, clock_offset, boot_count |
 | `settings` | clock_style, vibration_pattern, default_sound_id |
 
 - `interval_minutes` is the snooze interval in Classic mode and the gap in Marathon mode.
 - `days` with nothing selected means every day.
-- `session` has at most one row per alarm set and date. The date is the day the set starts.
-- `active_from` is when the set was last saved or switched on. Start times before it are ignored. Without it, saving an 08:00 to 09:00 set at 08:30 would make it ring at once.
-- In Kotlin, mode and silencing style are sealed types, so a Classic alarm with an end time cannot exist in code.
+- `session` holds one run of an alarm set. `date` is the day the set starts.
+- `active_from` is when the set was last switched on or had its schedule changed. Start times before it are ignored. Without it, saving an 08:00 to 09:00 set at 08:30 would make it ring at once.
+- Every moment, such as `active_from` and all the session times, is stored as a fixed instant, not a local time. Only an alarm set's own start and end are local times.
+
+| Session column | Meaning |
+|---|---|
+| `scheduled_start` | When the set was due to start. Never changes. |
+| `first_alarm_at` | The time that alarm 1 counts from. Later alarms are fixed intervals after it. |
+| `alarm_due_at` | When the current alarm was due, even if the phone started ringing later. The 10-minute limit counts from here. |
+| `clock_offset`, `boot_count` | Used to notice that the clock was changed while the session was in progress |
+
+In Kotlin, mode and silencing style are sealed types, so a Classic alarm with an end time cannot exist in code.
 
 **Sounds are copied into the app when chosen.** The copy still plays if the original is deleted or moved, or if the phone restarts and has not been unlocked. A copy is deleted when nothing uses it any more. If a copy cannot be played, the app plays its bundled sound.
 
@@ -104,10 +113,14 @@ Everything is in [device-protected storage](https://developer.android.com/privac
 `AlarmEngine.sync()` is idea 2. It reads the stored state and the current time, then:
 
 1. **Moves the current session on.** It works out which alarm should be ringing, or whether the time limit has passed.
-2. **Starts any set that is due.** For each switched-on set, it takes the most recent start time. If that is not before `active_from` and has no session yet, the set is due. If its whole window has already passed, for example because the phone was off, it is recorded as missed.
-3. **Settles overlaps**, so at most one session is active. If two sets start in the same minute and would finish together, the one created first rings.
-4. **Saves** the result.
-5. **Applies** it: starts or stops `RingingService`, and sets the next alarms.
+2. **Removes sessions left by a wrong clock.** See [clock changes](#clock-and-time-zone-changes).
+3. **Finds the sets that are due.** For each switched-on set, it takes the most recent start time. The set is due if that is not before `active_from` and it has no session yet. If its whole window has already passed, for example because the phone was off, it is recorded as missed.
+4. **Settles overlaps.** It takes the due sets in order of start time, then of creation, and compares each with the session in progress. At most one session is left active. This order also decides ties after a restart.
+5. **Saves** the result.
+6. **Sets the next alarms** with Android.
+7. **Starts or stops** `RingingService`. If the service should be running and is not, this starts it again.
+
+Alarms are set before the service is touched, so a failure to start the service cannot lose them.
 
 Running it twice at the same moment changes nothing the second time. It runs when:
 
@@ -115,16 +128,29 @@ Running it twice at the same moment changes nothing the second time. It runs whe
 - the user saves, switches, deletes, skips, snoozes or silences
 - the phone restarts, or the app is updated
 - the clock or time zone changes
-- the exact alarm permission changes
+- the exact alarm permission is granted
 - the app opens
+
+### Requests from the user
+
+Every request names the alarm set and session it is for. The engine runs steps 1 to 4 first, then refuses the request if that session is no longer the right one. This covers three close calls:
+
+- A tap meant for one alarm cannot silence another that has just taken over.
+- A skip completed a second after the start time does not skip tomorrow.
+- A save in the same second as the start time does not cancel today's alarm.
 
 ### Alarm times
 
-- The start is a local time on a date. The gap from start to end is counted in clock minutes, and alarms fall at fixed intervals after the start. A daylight saving change during a set therefore does not add or remove alarms.
+- The start is a local time on a date. The gap from start to end is counted in clock minutes, and alarms fall at fixed intervals after the start. Alarm times are fixed once the set starts, so a daylight saving change during a set does not add or remove alarms.
 - If the start time does not exist that day because the clocks went forward, the alarm rings at the equivalent time after the change. If it happens twice, it rings the first time.
-- If the clock is set back to before `active_from`, `active_from` moves to the new current time, so the alarm still rings.
-- A finished session for a date is not repeated if the clock is set back.
-- If the clock is set back while an alarm is ringing, it keeps ringing and its 10 minutes start again.
+
+### Clock and time zone changes
+
+- **An active session ignores them.** It runs on elapsed time. If `clock_offset` shows that the clock was changed, the session's times move by the same amount. Moving the clock forward therefore cannot end an alarm early.
+- **After a finished session, the same set does not ring again for that date**, unless the two start times are more than 12 hours apart. The exception covers flights across the date line, where the same date comes round twice.
+- **Sessions left by a wrong clock are removed.** These are finished sessions whose start time is now ahead. A session the user ended or skipped is kept if its start is within 4 hours, because skipping early creates exactly that.
+- **If the clock is behind `active_from`**, it has been set back since the save, so `active_from` is ignored. An unwanted ring is better than a missed one.
+- **A window that passes only because the clock or zone changed** is recorded without a "missed alarm" notification.
 
 ### Android alarms
 
@@ -133,14 +159,19 @@ Only two alarms are ever set with Android. Setting one again replaces the old on
 | Alarm | Android call | Purpose |
 |---|---|---|
 | Next ring | `setAlarmClock` | The earliest upcoming start, Marathon alarm or snooze end. It also shows the alarm icon in the status bar. |
-| Time limit | `setExactAndAllowWhileIdle` | Ends an unanswered alarm after 10 minutes |
+| Check | `setExactAndAllowWhileIdle` | While ringing, runs `sync()` after one minute or at the time limit, whichever is sooner |
+
+**The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. The receiver also sets a check before it does anything else, which covers a crash partway through `sync()`. The service keeps its own timer for the time limit, and the check alarm is the backup.
+
+On Android 12 and 12L, the user can take away the exact alarm permission. Android then stops the app and cancels its alarms without telling it. The scheduler checks the permission before every call and uses an inexact alarm if it is missing, and the home screen shows a warning.
 
 `setAlarmClock` [works while the phone is idle and may start a foreground service](https://developer.android.com/reference/android/app/AlarmManager).
 
 ### Saving changes
 
 - Changes to a set that is ringing or snoozed are refused by the engine, not only hidden on screen.
-- Saving or switching on a set clears its finished sessions, so a set moved to later today still rings today. This also undoes a skip.
+- Changing a set's mode, times, interval or days, or switching it on, clears its finished sessions. A set moved to later today still rings today. This also undoes a skip. Changing only its name, sounds, vibration or silencing style does not.
+- While a session is active, the engine refuses to save or switch on a set that would take over from it. Otherwise, a user could end an NFC alarm by creating a longer one with a screen tap.
 - Skipping stores a finished session for the coming date.
 
 ## Ringing
@@ -155,17 +186,22 @@ sequenceDiagram
     A->>R: Next ring is due
     R->>E: sync()
     E->>S: Start, with alarm number and sound
-    S->>S: Play, vibrate, show notification
+    S->>S: Show notification
     S->>V: Open over the lock screen
+    S->>S: Play and vibrate
     V->>E: Silencing action completed
     E->>E: sync()
     E->>S: Stop
 ```
 
-- **Staying awake:** the receiver takes a wake lock and the service holds it until ringing stops.
+- **Starting:** the service shows its notification first, then plays. The notification is marked for immediate display, because Android 12 and later can otherwise [hold it back for 10 seconds](https://developer.android.com/about/versions/12/behavior-changes-all), and the ringing screen with it.
+- **Staying awake:** the receiver takes a wake lock and the service holds it until ringing stops. The ringing screen keeps the display on, so the phone does not lock again on the way to the tag.
 - **Sound:** looped through the alarm volume. The volume buttons work as normal.
-- **Opening the screen:** the notification carries a full-screen alert. If the user has turned those off, it appears as an ordinary alert that opens the screen when tapped.
-- **Leaving the screen:** ringing carries on, because the service owns the sound. The notification leads back.
+- **Opening the screen:** the notification carries a full-screen alert. Android opens it only when the phone is locked or its screen is off. Otherwise, or if the user has turned full-screen alerts off, it shows an ordinary alert that opens the screen when tapped.
+- **Getting back to the screen:** ringing carries on if the user leaves, because the service owns the sound. Opening NFClock during an active session goes straight to the ringing screen. Android 14 and later [let the user swipe the notification away](https://developer.android.com/about/versions/14/behavior-changes-all), so the service puts it back.
+- **While snoozed:** the service stops and an ordinary notification stays, showing when the alarm rings again. Tapping it opens the ringing screen, where the alarm can be silenced.
+- **Other audio:** NFClock asks other apps to pause and keeps ringing even if one takes over the sound.
+- **Phone calls:** *(proposed)* during a call, the alarm vibrates and plays quietly, returning to normal when the call ends.
 - **Service type:** `systemExempted`, which is [open to apps holding an exact alarm permission](https://developer.android.com/develop/background-work/services/fgs/service-types).
 
 ### Silencing
@@ -177,15 +213,17 @@ sequenceDiagram
 | NFC tap | If the phone is locked, an "Unlock" button opens the PIN screen. Tag reading works once it is unlocked. |
 | Emergency stop | NFC only. Hold a button for 30 seconds, then type the sentence shown. Letting go early restarts the hold. Capitals and punctuation are ignored. |
 
+Puzzle and emergency stop progress belongs to the session. It carries on when the next Marathon alarm takes over or the screen is rebuilt, and starts again only if the app is stopped.
+
 Skipping a set early uses the same screens, without the emergency stop.
 
 ## NFC tags
 
-NFClock writes one [NDEF](https://developer.android.com/develop/connectivity/nfc/nfc) record to the tag, of its own type `io.github.fellenex.nfclock:tag`, holding a random 16-byte code. The same code is stored with the tag's name.
+NFClock writes one [NDEF](https://developer.android.com/develop/connectivity/nfc/nfc) record to the tag, of its own type `io.github.fellenex.nfclock:tag`, holding a random 8-byte code. That keeps the whole record to 41 bytes, which fits the smallest common tags (48 bytes). The same code is stored with the tag's name.
 
 **Registering a tag:**
 
-1. Scan the tag. If it cannot be written to, say so and stop.
+1. Scan the tag. If it is blank and unformatted, format it. If it cannot be written to or is too small, say so and stop.
 2. If it is already registered, show its name and stop.
 3. If it holds anything else, ask before overwriting, then ask for the tag again.
 4. Write the code, read it back to check, and save the tag with its name.
@@ -198,13 +236,15 @@ Both use Android's reader mode, which stops other apps reacting to the tag while
 
 `MainActivity` holds Home, Edit, Tags and Settings. `RingingActivity` is separate because it has to appear over the lock screen, and nothing else should.
 
-Home also shows a warning card when something would stop alarms from working:
+Home also shows a warning card when something would stop alarms from working. The same checks run when a set is saved.
 
 | Check | Android versions |
 |---|---|
 | Notifications allowed | All. Android 13 and later ask the user first. |
 | Full-screen alerts allowed | 14 and later |
 | Exact alarms allowed | 12 and 12L |
+| Background battery use not "Restricted" | 9 and later |
+| Do Not Disturb not set to silence alarms | All |
 | NFC switched on, if a set needs it | All |
 
 ## Permissions
@@ -221,15 +261,15 @@ Home also shows a warning card when something would stop alarms from working:
 
 There is no internet permission.
 
-Google's [reference page](https://developer.android.com/reference/android/app/AlarmManager) names only `SCHEDULE_EXACT_ALARM` for `setAlarmClock`. `USE_EXACT_ALARM` alone was enough in a trial on an Android 16 emulator, and step 4 tests it on Android 13 as well.
+Google's [reference page](https://developer.android.com/reference/android/app/AlarmManager) names only `SCHEDULE_EXACT_ALARM` for `setAlarmClock`. `USE_EXACT_ALARM` alone was enough in a trial on an Android 16 emulator, and step 3 tests it on Android 13 as well.
 
 ## Testing
 
 | What | How |
 |---|---|
-| `:domain` rules | Unit tests. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts and clock changes. |
+| `:domain` rules | Unit tests. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts, clock changes, travel, and requests that arrive just as an alarm starts. |
 | Engine and database | Tests with a fake clock and a fake scheduler |
-| Ringing over the lock screen, restarts | Automated tests on the emulator from `task emulator` |
+| Ringing over the lock screen, restarts, the app being killed or stopped while ringing | Automated tests on the emulator from `task emulator` |
 | NFC | By hand on real phones, because the emulator has no NFC |
 
 New tasks in `Taskfile.yml`: `build`, `test`, `test:device`, `lint` and `install`.
@@ -239,11 +279,15 @@ New tasks in `Taskfile.yml`: `build`, `test`, `test:device`, `lint` and `install
 | Risk | Plan |
 |---|---|
 | Some manufacturers stop background apps aggressively, which can block alarms. | `setAlarmClock` is the strongest option Android offers. Test on at least one Samsung phone. |
+| Do Not Disturb can [mute alarms completely](https://developer.android.com/reference/android/app/NotificationManager#INTERRUPTION_FILTER_NONE). | An app cannot override "Total silence", so the home screen warns about it. |
+| "Restricted" battery use [blocks the restart broadcast](https://developer.android.com/topic/performance/background-optimization), so alarms are not restored after a restart. On Android 9 to 13 it can also block ringing. | The home screen warns about it. |
 | Google documents no Play Console declaration for the `systemExempted` service type. | Check during release preparation. `mediaPlayback` is the fallback, but [cannot start from the restart broadcast](https://developer.android.com/develop/background-work/services/fgs/service-types) on Android 15 and later. |
 | Google Play must approve the exact alarm and full-screen alert permissions. | Both [list alarm apps as an accepted use](https://support.google.com/googleplay/android-developer/answer/16558241). |
 | Tag reading while locked may differ by manufacturer. | The unlock step works either way. See [the finding](requirements.md#reading-tags-on-a-locked-phone). |
 
-**Ways around an alarm that an app cannot prevent:** turning the phone off, force-stopping or uninstalling the app, and turning the volume down. If the phone is turned back on while the set is still in progress, it rings again. After a force stop, Android runs nothing from the app until the user opens it.
+**Ways around an alarm that an app cannot prevent:** turning the phone off, force-stopping or uninstalling the app, clearing its data, turning the volume down, and switching on Total silence. If the phone is turned back on while the set is still in progress, it rings again. After a force stop, Android runs nothing from the app until the user opens it.
+
+Android 13 and later also have a [Stop button for running apps](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping) in the notification shade. It silences the alarm for up to a minute, until the check alarm brings it back.
 
 ## Build order
 
@@ -253,12 +297,12 @@ Each step is one pull request that leaves the app working.
 |---|---|---|
 | 1. Project | Remove the 2015 code, which stays in git history. Add both modules, an empty home screen, the new tasks and automated checks on pull requests. | TECH-1, TECH-2, TECH-4, TECH-5 |
 | 2. Rules | All of `:domain`, with tests | SET-3 to SET-9, SET-14, SIL-9 |
-| 3. Alarm sets | Database, home, create and edit screens, choosing sounds | SET-1, SET-2, SET-10 to SET-13, UI-1, UI-2, UI-4 |
-| 4. Ringing | Engine, scheduler, service, ringing screen, screen tap, snooze, overlaps, missed alarms, restarts, permission warnings | RING-1 to RING-11, SIL-1, SIL-2, SIL-8, SIL-10, SIL-13, REL-1 to REL-5 |
+| 3. A basic alarm clock | Database, engine, scheduler, service and ringing screen. Home and a form for Classic alarms with screen tap. Restarts, overlaps, missed alarms and warnings. | SET-1, SET-2, SET-10, SET-11, SET-13, UI-1, UI-2, RING-1, RING-5, RING-6, RING-8 to RING-11, SIL-1, SIL-2, SIL-8, SIL-13, SIL-14, REL-1 to REL-3, REL-5 |
+| 4. Marathon, snooze and sounds | The rest of the form, choosing sounds, snoozing and Marathon sets | SET-12, UI-4, RING-2 to RING-4, RING-7, SIL-10, REL-4 |
 | 5. NFC | Tags screen, writing tags, silencing by tag, emergency stop | TAG-1 to TAG-7, SIL-3, SIL-4, SIL-6, SIL-7, SIL-12 |
 | 6. Remaining features | Math puzzle, skipping early, Settings | SIL-5, SIL-11, UI-3, UI-5 |
 | 7. Release | Icon, store listing, policy forms, checks on real phones | TECH-3 |
 
-Until step 6, new alarm sets start with the bundled sound. Silencing styles appear in the form as they are built.
+Until step 6, new alarm sets start with the bundled sound. Silencing styles appear in the form as they are built, and each one must meet SIL-13 (working on the lock screen, except NFC) when it is added.
 
-After step 4 the app is a usable alarm clock. After step 5 it does what NFClock is for.
+After step 3 the app is a basic alarm clock, and after step 4 a full one. After step 5 it does what NFClock is for.
