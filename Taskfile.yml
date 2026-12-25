@@ -1,11 +1,6 @@
 ---
 version: '3'
 
-vars:
-  NFC_TEST: spikes/nfc-lock-test
-  NFC_TEST_ID: io.github.fellenex.nfclock.locktest
-  NFC_TEST_APK: '{{.NFC_TEST}}/build/outputs/apk/debug/nfc-lock-test-debug.apk'
-
 tasks:
   default:
     silent: true
@@ -52,25 +47,3 @@ tasks:
     desc: Start an Android 16 emulator without a window (10 GB image, needs KVM, cannot read NFC tags)
     deps: [startup]
     cmd: docker compose --profile emulator up -d --wait emulator
-
-  nfc-test:build:
-    desc: Build the lock-screen NFC test app
-    deps: [startup]
-    cmd: docker compose exec android gradle -p {{.NFC_TEST}} assembleDebug
-
-  nfc-test:lint:
-    desc: Run Android lint on the lock-screen NFC test app
-    deps: [startup]
-    cmd: docker compose exec android gradle -p {{.NFC_TEST}} lintDebug
-
-  nfc-test:install:
-    desc: Build the lock-screen NFC test app, then install and open it on the connected device
-    deps: [nfc-test:build]
-    cmds:
-      - docker compose exec adb adb install -r {{.NFC_TEST_APK}}
-      - docker compose exec adb adb shell am start -n {{.NFC_TEST_ID}}/.MainActivity
-
-  nfc-test:logs:
-    desc: Follow the test app's log on the connected device
-    deps: [startup]
-    cmd: docker compose exec adb adb logcat -v time -s NfcLockTest

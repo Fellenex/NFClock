@@ -1,12 +1,10 @@
-# Decisions and open questions
+# Decisions
 
 The poster's text and its four generations of mockups disagree in places and leave some behaviour out. This page records how each gap was settled.
 
-## Decided
-
 Confirmed by the project owner on 2026-12-24.
 
-### Alarm sets and scheduling
+## Alarm sets and scheduling
 
 | ID | Question | What the sources say | Decision |
 |---|---|---|---|
@@ -17,9 +15,12 @@ Confirmed by the project owner on 2026-12-24.
 | D13 | How do days and repeating work? | Every design has a "Repeat" option beside the days. | There is no Repeat option. Selected days always mean every week, and no days means every day. Alarm sets are stored until deleted, and switched on or off as needed. |
 | D14 | How does snooze work? | Text: "user can pause current alarm". | Classic only. The alarm rings again after a snooze interval, which has a default value. |
 | D20 | What if two alarm sets ring at once? | Not covered. | The set that would run latest continues. The other ends for that day. |
+| D26 | What if two overlapping sets would finish at the same time? | Not covered. | The one already ringing continues. |
+| D28 | What is the default snooze interval? | Not covered. | 10 minutes. The user can change it for each alarm. |
+| D29 | Is there a limit on how many times an alarm can be snoozed? | Not covered. | No. Marathon is the mode for people who would keep snoozing. |
 | D23 | Can the interval be "None"? | Wireframe: yes. | No. Classic mode covers a single alarm. |
 
-### Ringing and silencing
+## Ringing and silencing
 
 | ID | Question | What the sources say | Decision |
 |---|---|---|---|
@@ -32,10 +33,12 @@ Confirmed by the project owner on 2026-12-24.
 | D15 | Can a set be silenced when it is not ringing? | Not covered. | Yes, while snoozed and from 4 hours before it starts. Silencing early skips that day only. |
 | D16 | What exactly is the emergency stop? | Not covered. | Hold a button for 30 seconds, then type a displayed sentence. The alarm keeps ringing throughout. |
 | D17 | How hard is the math puzzle? | Not covered. | Each alarm set has an easy, medium or hard setting. |
+| D25 | What are the difficulty levels? | Not covered. | Always three problems. Easy: single-digit sums. Medium: two-digit sums. Hard: multiplication. New sets start on Medium. |
+| D30 | What works while the phone is locked? | Not covered. | Everything except the NFC tap, which Android only allows once the phone is unlocked. |
 | D21 | Where do sounds come from? | Mockups name commercial songs. | The phone's alarm sounds and the user's own audio files. One bundled sound is the backup. |
 | D22 | Can the user turn the volume down while an alarm rings? | Not covered. | Yes. The volume buttons work as normal. |
 
-### NFC tags and release
+## NFC tags and release
 
 | ID | Question | What the sources say | Decision |
 |---|---|---|---|
@@ -44,23 +47,12 @@ Confirmed by the project owner on 2026-12-24.
 | D18 | How is a tag recognised? | Not covered. | The app writes its own code to the tag, so tags must be writable. |
 | D19 | Can the app be installed on phones without NFC? | Not covered. | Yes, with NFC tap unavailable. |
 | D24 | What application ID will the release use? | Code: `com.project.team16.nfclock`. | `io.github.fellenex.nfclock`. It cannot change after the first upload. |
+| D27 | What is in the first release? | Not covered. | Every requirement in [requirements.md](requirements.md). Its out-of-scope list is confirmed too. |
 
 D1, D2, D10, D13 and D23 deliberately differ from the poster.
 
-### Consequences worth knowing
+## Consequences worth knowing
 
 - **There are no one-time alarms (D13).** An alarm for tomorrow only has to be switched off afterwards, or it rings again.
 - **An overlap can swap the silencing style (D20).** If a longer screen-tap set starts while an NFC set is ringing, the NFC set ends and a screen tap is enough.
 - **Bank cards and other read-only tags cannot be registered (D18).** The user needs a blank or rewritable tag.
-
-## Open
-
-Small details filled in while writing these documents. None has been confirmed.
-
-| ID | Question | Proposed default |
-|---|---|---|
-| Q15 | What are the math difficulty levels? | Easy: one two-digit addition. Medium: three two-digit additions or subtractions. Hard: five, including multiplication. New sets start on Medium. |
-| Q16 | What if two overlapping sets would finish at the same time? | The one already ringing continues. |
-| Q17 | Are the priorities and the out-of-scope list in [requirements.md](requirements.md) right? | As written there. |
-| Q18 | What is the default snooze interval? | 10 minutes, and the user can change it per alarm. |
-| Q19 | Is there a limit on how many times an alarm can be snoozed? | No limit. Marathon is the mode for people who would keep snoozing. |

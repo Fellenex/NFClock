@@ -113,13 +113,13 @@ stateDiagram-v2
 - Every end state means no more alarms from that set that day. The set stays on for its next day.
 - **Skipped** needs the same action as silencing: the tag, the tap or the puzzle. Switching the set off in the list is different, because that lasts until it is switched back on.
 - The emergency stop is only offered while ringing.
-- A Classic alarm can be snoozed any number of times. *(Q19)*
+- A Classic alarm can be snoozed any number of times.
 - The time limit is 10 minutes from the start of the last alarm, or from the latest ring of a Classic alarm. A 08:00 to 09:00 Marathon set can therefore ring until 09:10.
 - A user who snoozes can still silence the alarm before it rings again.
 
 ### Overlapping sets
 
-When a set is due to start while another is ringing or snoozed, compare when each would finish if nobody responded: the start of its last alarm plus 10 minutes. For a Classic alarm, that is its current ring, or its next one if it is snoozed. The later one continues, and the other ends for that day. On a tie, the set already in progress continues. *(Q16)*
+When a set is due to start while another is ringing or snoozed, compare when each would finish if nobody responded: the start of its last alarm plus 10 minutes. For a Classic alarm, that is its current ring, or its next one if it is snoozed. The later one continues, and the other ends for that day. On a tie, the set already in progress continues, because a new set only takes over if it runs later.
 
 | In progress | Due to start | Result |
 |---|---|---|
