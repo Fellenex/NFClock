@@ -5,6 +5,7 @@ This describes the concepts and rules, not the Kotlin classes or database tables
 ## Entities
 
 ```mermaid
+%%{init: {'theme': 'default', 'themeVariables': {'lineColor': '#768390', 'textColor': '#768390', 'classText': '#1f2328'}}}%%
 classDiagram
     class AlarmSet {
         name
@@ -89,6 +90,7 @@ Each ring after a snooze counts as the next alarm, so it has the next sound.
 ## Ringing session
 
 ```mermaid
+%%{init: {'theme': 'default', 'themeVariables': {'lineColor': '#768390'}}}%%
 stateDiagram-v2
     [*] --> Upcoming : 4 hours before the start
     Upcoming --> Ringing : start time
