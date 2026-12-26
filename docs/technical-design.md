@@ -17,7 +17,7 @@ Two Gradle modules:
 - **`:domain`** decides what should happen. It is a pure Kotlin library that cannot use Android classes, so the compiler keeps idea 1 true.
 - **`:app`** is everything that touches Android: screens, storage, sound, NFC and alarms.
 
-The layers run from top to bottom, and arrows show what calls what.
+The layers run from top to bottom. Arrows show what calls what, and a ball in a socket is an interface.
 
 ![Structure of the app in four layers: entry points, business logic, Android access, and Android and storage](structure.drawio.svg)
 
@@ -25,7 +25,7 @@ To change the diagram, open `docs/structure.drawio.svg` in [draw.io](https://app
 
 - **Colours show the module.** Blue is `:app`, green is `:domain`, and grey is not ours.
 - **Boxes are our classes.** That includes `RingingService`, `RingingActivity` and the two receivers, although Android creates those four.
-- **Small circles are interfaces**, as in UML. A solid line joins each one to the class that provides it, and a dotted arrow comes from each class that uses it.
+- **Interfaces use UML's ball and socket.** The ball belongs to the class that provides the interface, and the socket to the class that uses it. `AlarmRepository` and `TagReader` have two sockets because two classes use them.
 - **Dashed outlines** are parts of Android, or storage.
 - **Orange arrows** go back up the layers. They are how ringing starts: `AlarmManager` wakes `AlarmReceiver` when an alarm is due, and `RingingService` opens `RingingActivity`. The [ringing sequence](#ringing) shows the order.
 
