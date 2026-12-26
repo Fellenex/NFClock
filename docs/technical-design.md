@@ -19,85 +19,12 @@ Two Gradle modules:
 
 The layers run from top to bottom, and arrows show what calls what.
 
-```mermaid
-%%{init: {'theme': 'default', 'themeVariables': {'lineColor': '#768390'}, 'elk': {'lineHops': false}}}%%
-flowchart TD
-    subgraph entry["1. Entry points, in :app"]
-        AR["AlarmReceiver"]
-        RA["RingingActivity"]
-        SR["<span style='text-decoration:underline'>SystemEventReceiver</span><br/>restart, app update,<br/>clock change"]
-        UI["<span style='text-decoration:underline'>Main screens</span><br/>home, edit,<br/>tags, settings"]
-    end
-    subgraph logic["2. Business logic, in :domain"]
-        ENG["AlarmEngine"]
-        ISCH(( ))
-        IRNG(( ))
-        RULES["AlarmRules"]
-        INOT(( ))
-        ICLK(( ))
-        IREPO(( ))
-    end
-    subgraph access["3. Android access, in :app"]
-        SCH["SystemAlarmScheduler"]
-        RNG["RingingService"]
-        NOT["SystemAlarmNotifier"]
-        CLK["SystemClockReader"]
-        REPO["DefaultAlarmRepository"]
-        ITR(( ))
-        ITW(( ))
-        TAG["NfcTagAccess"]
-    end
-    subgraph android["4. Android and storage"]
-        AM["AlarmManager"]
-        SND["Sound and<br/>vibration"]
-        NM["Notification<br/>Manager"]
-        SYS["Clock"]
-        DB[("<span style='text-decoration:underline'>Database</span><br/>SQLite,<br/>through Room")]
-        NFC["NFC"]
-    end
-    AR --> ENG
-    RA --> ENG
-    SR --> ENG
-    UI --> ENG
-    ENG -. "Alarm<br/>Scheduler" .-> ISCH
-    ENG -. "Alarm<br/>Ringer" .-> IRNG
-    ENG --> RULES
-    ENG -. "Alarm<br/>Notifier" .-> INOT
-    ENG -. "Clock<br/>Reader" .-> ICLK
-    ENG -. "Alarm<br/>Repository" .-> IREPO
-    UI -. "watches" .-> IREPO
-    RA -.-> ITR
-    UI -.-> ITR
-    UI -.-> ITW
-    ISCH --- SCH
-    IRNG --- RNG
-    INOT --- NOT
-    ICLK --- CLK
-    IREPO --- REPO
-    ITR -- "Tag<br/>Reader" --- TAG
-    ITW -- "Tag<br/>Writer" --- TAG
-    SCH --> AM
-    RNG --> SND
-    NOT --> NM
-    CLK --> SYS
-    REPO --> DB
-    TAG --> NFC
-    AM -- "wakes" --> AR
-    RNG -- "opens" --> RA
-    classDef theirs stroke-dasharray:5 4
-    class DB,NM,SND,SYS,AM,NFC theirs
-    classDef ball fill:#fff,stroke:#57606a,stroke-width:2px
-    class IREPO,INOT,IRNG,ICLK,ISCH,ITR,ITW ball
-    style entry fill:#eaf2ff,stroke:#8fb3e8
-    style access fill:#eaf2ff,stroke:#8fb3e8
-    style logic fill:#e6f6ea,stroke:#7fc292
-    style android fill:#f3f4f6,stroke:#b4bac2
-    linkStyle default stroke-width:1.5px
-    linkStyle 27,28 stroke:#d97706,stroke-width:2px
-```
+![Structure of the app in four layers: entry points, business logic, Android access, and Android and storage](structure.drawio.svg)
+
+To change the diagram, open `docs/structure.drawio.svg` in [draw.io](https://app.diagrams.net) and save it in the same format.
 
 - **Colours show the module.** Blue is `:app`, green is `:domain`, and grey is not ours.
-- **Boxes are our classes.** That includes `RingingService`, `RingingActivity` and the receivers, although Android creates those three.
+- **Boxes are our classes.** That includes `RingingService`, `RingingActivity` and the two receivers, although Android creates those four.
 - **Small circles are interfaces**, as in UML. A solid line joins each one to the class that provides it, and a dotted arrow comes from each class that uses it.
 - **Dashed outlines** are parts of Android, or storage.
 - **Orange arrows** go back up the layers. They are how ringing starts: `AlarmManager` wakes `AlarmReceiver` when an alarm is due, and `RingingService` opens `RingingActivity`. The [ringing sequence](#ringing) shows the order.
