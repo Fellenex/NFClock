@@ -45,13 +45,13 @@ The engine decides, for example, that a "missed alarm" notification is needed. S
 
 | Interface, in `:domain` | Job | Implemented by, in `:app` |
 |---|---|---|
-| `AlarmRepository` | Loads and saves alarm sets, sessions and the last trusted clock. Screens watch it with a Kotlin `Flow` to stay up to date, but never save through it. | `DefaultAlarmRepository`, using `AlarmDao` |
+| `AlarmRepository` | Loads and saves alarm sets, sessions and the last trusted clock. Screens watch it with a Kotlin `Flow` to stay up to date, but never save through it. | `AlarmRepositoryImpl`, using `AlarmDao` |
 | `AlarmScheduler` | Sets and cancels alarms | `SystemAlarmScheduler`, using `AlarmManager` |
 | `AlarmRinger` | Starts and stops ringing | A few lines that start and stop `RingingService` |
 | `AlarmNotifier` | Shows "missed alarm" notifications | `SystemAlarmNotifier`, using `NotificationManager` |
 | `ClockReader` | Reads the time, time since the phone started, boot count and time zone | `SystemClockReader`, using `System`, `SystemClock` and `Settings.Global` |
 
-`DefaultAlarmRepository` is named after its data, not its database. Only `AlarmDao` and the classes around it know that the data is in Room.
+`AlarmRepositoryImpl` is named after its data, not its database. Only `AlarmDao` and the classes around it know that the data is in Room.
 
 Each interface has only one implementation in the app. They exist so that the engine can stay in `:domain`, and so that tests can use simple stand-ins.
 
