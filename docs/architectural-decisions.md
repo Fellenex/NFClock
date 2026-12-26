@@ -35,7 +35,7 @@ IDs never change. A new decision takes the next free number, whichever table it 
 | A13 | Only two alarms are set with Android: next ring and check | Setting one replaces the old one, so none are left behind |
 | A14 | A check runs every minute while ringing | Brings ringing back if the app crashes or is stopped |
 | A15 | The time is passed to the rules, never read by them | Tests can jump ahead instead of waiting |
-| A16 | Values that can be tuned are in `DomainConfig`, which holds an `AlarmConfig` and a `PuzzleConfig`. Each class is passed the part it needs. They are not read from a file such as `.env` | Tests and debug builds can pass in others, and the compiler checks them. A phone has no `.env` to read when the app runs. The released app always uses the defaults. |
+| A16 | Values that can be tuned are in `DomainConfig`, which holds an `AlarmConfig` and a `PuzzleConfig`. Those two are next to the code that uses them. Each class is passed the part it needs. They are not read from a file such as `.env` | Tests and debug builds can pass in others, and the compiler checks them. A phone has no `.env` to read when the app runs. The released app always uses the defaults. |
 
 ## Names
 
@@ -46,7 +46,8 @@ IDs never change. A new decision takes the next free number, whichever table it 
 | A19 | Repository implementations end in `Impl`: `AlarmRepositoryImpl`, not `DefaultAlarmRepository` | "Default" reads as "default alarm" |
 | A20 | Repositories are named after their data, not their database | The database can change without the name becoming wrong |
 | A21 | `reconcile()` and `catchUp()`, not `sync()` | "Sync" suggests a server. The two names separate acting from calculating. |
-| A28 | Source folders leave out the package prefix that a whole module shares: `domain/src/main/kotlin/AlarmRules.kt` is in the package `io.github.fellenex.nfclock.domain` | The path would only repeat the module's name, five folders deep. Kotlin does not need folders to match packages. |
+| A28 | Source folders leave out the package prefix that a whole module shares: `domain/src/main/kotlin/alarms/AlarmRules.kt` is in the package `io.github.fellenex.nfclock.domain.alarms` | The path would only repeat the module's name, five folders deep. Kotlin does not need folders to match packages. |
+| A29 | Source files are grouped by subject (`alarms`, `mathPuzzles`, `clock`), then by kind (`data`) | Most of the code is data classes, so one `data` folder for everything would say little about what is in it |
 
 ## Technology
 

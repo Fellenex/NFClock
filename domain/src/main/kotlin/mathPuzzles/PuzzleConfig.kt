@@ -1,6 +1,9 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.mathPuzzles
 
-import io.github.fellenex.nfclock.domain.data.PuzzleQuestion.Operator
+import io.github.fellenex.nfclock.domain.mathPuzzles.data.PuzzleLevel
+import io.github.fellenex.nfclock.domain.mathPuzzles.data.PuzzleQuestion
+import io.github.fellenex.nfclock.domain.mathPuzzles.data.PuzzleQuestion.Operator
+import kotlin.random.Random
 
 /** How many questions a math puzzle has, and how hard each level is. */
 data class PuzzleConfig(
@@ -30,5 +33,8 @@ data class PuzzleConfig(
             // Otherwise a wrong answer could not be replaced by a question with a different answer.
             require(left.first < left.last || right.first < right.last) { "Every question would be the same" }
         }
+
+        fun newQuestion(random: Random = Random) =
+            PuzzleQuestion(left.random(random), operator, right.random(random))
     }
 }

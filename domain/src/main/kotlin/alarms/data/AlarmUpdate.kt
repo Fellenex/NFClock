@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.alarms.data
 
 /** The new state after catching up or a request, which the caller must save and act on even if the request was refused. */
 data class AlarmUpdate(

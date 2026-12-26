@@ -1,4 +1,7 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain
+
+import io.github.fellenex.nfclock.domain.alarms.AlarmConfig
+import io.github.fellenex.nfclock.domain.mathPuzzles.PuzzleConfig
 
 /**
  * Every value that can be tuned without changing the rules. The released app uses the defaults.

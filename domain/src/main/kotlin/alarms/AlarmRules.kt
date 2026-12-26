@@ -1,17 +1,16 @@
-package io.github.fellenex.nfclock.domain
+package io.github.fellenex.nfclock.domain.alarms
 
-import io.github.fellenex.nfclock.domain.data.AlarmConfig
-import io.github.fellenex.nfclock.domain.data.AlarmRefusal
-import io.github.fellenex.nfclock.domain.data.AlarmSchedule
-import io.github.fellenex.nfclock.domain.data.AlarmSession
-import io.github.fellenex.nfclock.domain.data.AlarmSession.State
-import io.github.fellenex.nfclock.domain.data.AlarmSet
-import io.github.fellenex.nfclock.domain.data.AlarmStart
-import io.github.fellenex.nfclock.domain.data.AlarmState
-import io.github.fellenex.nfclock.domain.data.AlarmUpdate
-import io.github.fellenex.nfclock.domain.data.LastTrustedClock
-import io.github.fellenex.nfclock.domain.data.PhoneClock
-import io.github.fellenex.nfclock.domain.data.SilencingStyle
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmRefusal
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSchedule
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSession
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSession.State
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSet
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmStart
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmState
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmUpdate
+import io.github.fellenex.nfclock.domain.alarms.data.SilencingStyle
+import io.github.fellenex.nfclock.domain.clock.LastTrustedClock
+import io.github.fellenex.nfclock.domain.clock.PhoneClock
 import java.time.Duration
 import java.time.Instant
 

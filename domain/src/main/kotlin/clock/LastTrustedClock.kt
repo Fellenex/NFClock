@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.clock
 
 import java.time.Duration
 import java.time.Instant

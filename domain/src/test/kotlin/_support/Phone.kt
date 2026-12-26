@@ -1,13 +1,13 @@
 package io.github.fellenex.nfclock.domain._support
 
-import io.github.fellenex.nfclock.domain.AlarmRules
-import io.github.fellenex.nfclock.domain.data.AlarmRefusal
-import io.github.fellenex.nfclock.domain.data.AlarmSession
-import io.github.fellenex.nfclock.domain.data.AlarmSession.State
-import io.github.fellenex.nfclock.domain.data.AlarmSet
-import io.github.fellenex.nfclock.domain.data.AlarmState
-import io.github.fellenex.nfclock.domain.data.AlarmUpdate
-import io.github.fellenex.nfclock.domain.data.PhoneClock
+import io.github.fellenex.nfclock.domain.alarms.AlarmRules
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmRefusal
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSession
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSession.State
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSet
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmState
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmUpdate
+import io.github.fellenex.nfclock.domain.clock.PhoneClock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -34,6 +34,7 @@ class Phone(time: String, zone: String = "UTC", val rules: AlarmRules = AlarmRul
     var state = AlarmState()
         private set
     val log = mutableListOf<String>()
+    private val logTime = DateTimeFormatter.ofPattern("MM-dd HH:mm")
     var lastRefusal: AlarmRefusal? = null
         private set
 
@@ -108,7 +109,7 @@ class Phone(time: String, zone: String = "UTC", val rules: AlarmRules = AlarmRul
         val before = state
         state = update.state
         lastRefusal = update.refusal
-        describe(before, update).forEach { log += "${now.atZone(zone).format(LOG_TIME)} $it" }
+        describe(before, update).forEach { log += "${now.atZone(zone).format(logTime)} $it" }
         if (state.sessions.count { it.isActive } > 1) error("More than one active session: ${state.sessions}")
         afterUpdate()
     }
@@ -132,8 +133,4 @@ class Phone(time: String, zone: String = "UTC", val rules: AlarmRules = AlarmRul
     }
 
     private fun nameOf(session: AlarmSession) = "ABCDEFGH"[session.alarmSetId.toInt() - 1]
-
-    private companion object {
-        val LOG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm")
-    }
 }

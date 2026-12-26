@@ -16,19 +16,23 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 
 ## GitHub
 
-- Prefix comments with `Claude:`. This covers every comment Claude posts on a pull request or issue, including replies to a review. They are posted from the owner's account, so the prefix shows who wrote them.
+- Prefix comments with `**Claude:**`, in bold. This covers every comment Claude posts on a pull request or issue, including replies to a review. They are posted from the owner's account, so the prefix shows who wrote them.
 
 ## Files
 
 - Give each top-level type its own file, enums included. Kotlin allows several in one file, but we don't do that.
 - Types nested in another stay with their parent, such as `AlarmSession.State` or the kinds of a sealed interface.
 - Names say what a class is about without needing its package, such as `AlarmSession` instead of `Session`.
-- Plain data types go in a `data` subpackage.
+- Group source files by subject, such as `alarms`, `mathPuzzles` and `clock`. Plain data types go in the subject's `data` subfolder, unless the subject has nothing else.
 - Give every class a short doc comment that says what it is for.
-- Values that someone might tune go in `DomainConfig`, not in a `companion object`.
+- Values that someone might tune go in the subject's config class, such as `alarms/AlarmConfig.kt`. `DomainConfig` joins those classes.
+- Avoid `companion object`. Tunable values go in a config class, other fixed values in a private property, and another way to create an object in a second constructor. The exception is a test's `@MethodSource` lists, which JUnit needs to be static.
+- Put a function on the class whose data it uses, not loose in a file, whether it is `internal` or public. The exceptions are Compose screens and the test providers in `_support`.
 
 ## Tests
 
+- Source classes and test classes match one to one, by name and folder: `alarms/AlarmRules.kt` has `alarms/AlarmRulesTest.kt`. A test goes with the class whose behaviour it checks. Classes that only hold values, such as `AlarmStart` or an enum, need no test.
+- A test file holds only its test class. Any other class goes in its own file in `_support`, even if one test uses it.
 - Test helpers go in a `_support` subfolder of the tests. Otherwise it is unclear why their names don't end in `Test` and why they match no source file.
 - Functions that build test data go in `_support/<What>Provider.kt`, such as `AlarmSetProvider.kt`.
 - Put setup that most tests in a class share in properties of that class. JUnit makes a new object for each test, so nothing carries over.

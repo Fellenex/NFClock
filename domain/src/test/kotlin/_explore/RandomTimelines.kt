@@ -1,20 +1,16 @@
 package io.github.fellenex.nfclock.domain._explore
 
+import io.github.fellenex.nfclock.domain._support.AlarmStartChecker
 import io.github.fellenex.nfclock.domain._support.Phone
 import io.github.fellenex.nfclock.domain._support.hours
 import io.github.fellenex.nfclock.domain._support.minutes
+import io.github.fellenex.nfclock.domain._support.randomAlarmSet
 import io.github.fellenex.nfclock.domain._support.seconds
-import io.github.fellenex.nfclock.domain.data.AlarmConfig
-import io.github.fellenex.nfclock.domain.data.AlarmSchedule
-import io.github.fellenex.nfclock.domain.data.AlarmSession
-import io.github.fellenex.nfclock.domain.data.AlarmSession.State
-import io.github.fellenex.nfclock.domain.data.AlarmSet
-import io.github.fellenex.nfclock.domain.data.SilencingStyle
+import io.github.fellenex.nfclock.domain.alarms.AlarmConfig
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSession
+import io.github.fellenex.nfclock.domain.alarms.data.AlarmSession.State
 import org.junit.jupiter.api.Tag
-import java.time.DayOfWeek
 import java.time.Duration
-import java.time.Instant
-import java.time.LocalTime
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,15 +23,20 @@ import kotlin.test.fail
  */
 @Tag("explore")
 class RandomTimelines {
+    private val zones =
+        listOf("UTC", "Europe/Madrid", "America/Toronto", "Pacific/Auckland", "Pacific/Honolulu", "Asia/Kolkata")
+    private val clockChanges =
+        listOf((-24).hours, (-2).hours, (-1).hours, (-30).seconds, 30.seconds, 1.hours, 2.hours, 24.hours)
+
     @Test
     fun `every alarm rings on time when nothing goes wrong`() = timelines { random ->
         val phone = randomPhone(random)
-        val oracle = Oracle(phone)
+        val checker = AlarmStartChecker(phone)
         repeat(60) {
             phone.runFor(random.nextInt(1, 300).minutes)
             useNormally(phone, random)
         }
-        oracle.checkUntil(phone.now)
+        checker.checkUntil(phone.now)
     }
 
     @Test
@@ -74,49 +75,9 @@ class RandomTimelines {
         phone.setClock("10-01 12:00")
         phone.active?.let(phone::silence)
         phone.runFor(24.hours)
-        val oracle = Oracle(phone)
+        val checker = AlarmStartChecker(phone)
         phone.runFor(Duration.ofDays(8))
-        oracle.checkUntil(phone.now)
-    }
-
-    /**
-     * Works out separately, five minutes at a time, when each set should start,
-     * and compares that with when the phone started it.
-     */
-    private class Oracle(private val phone: Phone) {
-        private val from = phone.now
-        private val startedAt = mutableMapOf<AlarmSession.Key, Instant>()
-        private val neverRang = mutableListOf<AlarmSession>()
-        private val skipped = mutableSetOf<AlarmSession.Key>()
-        private val alreadyKnown = phone.state.sessions.map { it.key }.toSet()
-
-        init {
-            phone.afterUpdate = {
-                phone.state.sessions.forEach {
-                    when (it.state) {
-                        State.PASSED -> neverRang += it
-                        State.SKIPPED -> skipped += it.key
-                        else -> if (it.key !in alreadyKnown) startedAt.putIfAbsent(it.key, phone.now)
-                    }
-                }
-            }
-        }
-
-        fun checkUntil(end: Instant) {
-            assertEquals(emptyList(), neverRang.filter { it.key !in alreadyKnown }, "Alarms that never rang")
-            val expected = phone.state.sets.flatMap { set ->
-                // All start times and zone offsets here are multiples of five minutes.
-                generateSequence(from.plusSeconds(300 - from.epochSecond % 300)) { it.plusSeconds(300) }
-                    .takeWhile { it <= end }
-                    .filter { time ->
-                        val local = time.atZone(phone.zone)
-                        local.toLocalTime() == set.schedule.start && (set.days.isEmpty() || local.dayOfWeek in set.days)
-                    }
-                    .map { AlarmSession.Key(set.id, it) }
-            }.toSet() - skipped
-            assertTrue(expected.isNotEmpty() || phone.state.sets.all { it.days.isNotEmpty() })
-            assertEquals(expected.associateWith { it.scheduledStart }, startedAt.toMap())
-        }
+        checker.checkUntil(phone.now)
     }
 
     private fun timelines(run: (Random) -> Unit) {
@@ -134,23 +95,9 @@ class RandomTimelines {
     }
 
     private fun randomPhone(random: Random): Phone {
-        val phone = Phone("05-%02d 12:00".format(random.nextInt(1, 10)), ZONES.random(random))
-        repeat(random.nextInt(1, 5)) { phone.save(randomSet(it + 1L, random)) }
+        val phone = Phone("05-%02d 12:00".format(random.nextInt(1, 10)), zones.random(random))
+        repeat(random.nextInt(1, 5)) { phone.save(randomAlarmSet(it + 1L, random)) }
         return phone
-    }
-
-    private fun randomSet(id: Long, random: Random): AlarmSet {
-        fun time() = LocalTime.of(random.nextInt(24), random.nextInt(12) * 5)
-        val start = time()
-        val end = time()
-        val schedule = if (random.nextBoolean() || start == end) {
-            AlarmSchedule.Classic(start, random.nextInt(1, 30))
-        } else {
-            val length = AlarmSchedule.Marathon(start, end, 1).lengthMinutes
-            AlarmSchedule.Marathon(start, end, random.nextInt(1, 120).coerceAtMost(length))
-        }
-        val days = if (random.nextInt(3) == 0) DayOfWeek.entries.shuffled(random).take(random.nextInt(1, 5)).toSet() else emptySet()
-        return AlarmSet(id, schedule, SilencingStyle.ScreenTap, listOf(1), days = days)
     }
 
     private fun useNormally(phone: Phone, random: Random) {
@@ -167,18 +114,11 @@ class RandomTimelines {
 
     private fun breakSomething(phone: Phone, random: Random) {
         when (random.nextInt(12)) {
-            0 -> if (phone.isOn) phone.moveTo(ZONES.random(random))
-            1 -> if (phone.isOn) phone.moveClock(CLOCK_CHANGES.random(random))
+            0 -> if (phone.isOn) phone.moveTo(zones.random(random))
+            1 -> if (phone.isOn) phone.moveClock(clockChanges.random(random))
             2 -> if (phone.isOn) phone.turnOff()
             3 -> if (!phone.isOn) phone.turnOn()
             4 -> if (!phone.isOn) phone.turnOn(clockSays = "01-05 00:00")
         }
-    }
-
-    private companion object {
-        val ZONES = listOf(
-            "UTC", "Europe/Madrid", "America/Toronto", "Pacific/Auckland", "Pacific/Honolulu", "Asia/Kolkata",
-        )
-        val CLOCK_CHANGES = listOf((-24).hours, (-2).hours, (-1).hours, (-30).seconds, 30.seconds, 1.hours, 2.hours, 24.hours)
     }
 }

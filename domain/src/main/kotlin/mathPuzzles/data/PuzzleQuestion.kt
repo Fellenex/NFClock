@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.mathPuzzles.data
 
 /** One sum for the user to answer, such as `47 + 38`. */
 data class PuzzleQuestion(val left: Int, val operator: Operator, val right: Int) {

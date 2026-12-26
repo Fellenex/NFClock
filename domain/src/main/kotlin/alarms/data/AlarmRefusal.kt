@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.alarms.data
 
 /** Why a request from the user was turned down. */
 enum class AlarmRefusal {

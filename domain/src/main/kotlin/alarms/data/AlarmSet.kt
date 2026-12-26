@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.alarms.data
 
 import java.time.DayOfWeek
 import java.time.Instant

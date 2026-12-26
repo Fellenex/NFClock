@@ -1,4 +1,6 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.alarms.data
+
+import io.github.fellenex.nfclock.domain.clock.LastTrustedClock
 
 /** Everything the rules need to know, and everything they can change. */
 data class AlarmState(

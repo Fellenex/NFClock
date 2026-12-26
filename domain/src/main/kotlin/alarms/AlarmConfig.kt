@@ -1,8 +1,8 @@
-package io.github.fellenex.nfclock.domain.data
+package io.github.fellenex.nfclock.domain.alarms
 
 import java.time.Duration
 
-/** The times that alarms and [io.github.fellenex.nfclock.domain.AlarmRules] work with. */
+/** The times that alarms and [AlarmRules] work with. */
 data class AlarmConfig(
     /** How long the last alarm of a session rings if nobody responds. */
     val ringFor: Duration = Duration.ofMinutes(10),
