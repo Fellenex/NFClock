@@ -2,6 +2,32 @@
 
 How NFClock will be built to meet the [requirements](requirements.md). It uses the terms and rules from the [domain model](domain-model.md).
 
+## Contents
+
+- [Approach](#approach)
+- [Structure](#structure)
+  - [What the engine needs from Android](#what-the-engine-needs-from-android)
+  - [How screens stay up to date](#how-screens-stay-up-to-date)
+  - [Reading and writing tags](#reading-and-writing-tags)
+  - [Decisions kept out of Android classes](#decisions-kept-out-of-android-classes)
+- [Technology](#technology)
+- [Data](#data)
+- [Scheduling](#scheduling)
+  - [The reconcile function](#the-reconcile-function)
+  - [Requests from the user](#requests-from-the-user)
+  - [Alarm times](#alarm-times)
+  - [Clock and time zone changes](#clock-and-time-zone-changes)
+  - [Android alarms](#android-alarms)
+  - [Saving changes](#saving-changes)
+- [Ringing](#ringing)
+  - [Silencing](#silencing)
+- [NFC tags](#nfc-tags)
+- [Screens](#screens)
+- [Permissions](#permissions)
+- [Testing](#testing)
+- [Risks](#risks)
+- [Build order](#build-order)
+
 ## Approach
 
 Three ideas shape everything else:
@@ -17,90 +43,24 @@ Two Gradle modules:
 - **`:domain`** decides what should happen. It is a pure Kotlin library that cannot use Android classes, so the compiler keeps idea 1 true.
 - **`:app`** is everything that touches Android: screens, storage, sound, NFC and alarms.
 
-The layers run from top to bottom, and arrows show what calls what.
+The layers run from top to bottom. Arrows show what calls what, and a ball in a socket is an interface.
 
-```mermaid
-%%{init: {'theme': 'default', 'themeVariables': {'lineColor': '#768390'}}}%%
-flowchart TD
-    subgraph entry["1. Entry points, in :app"]
-        RCV["Receivers<br/>AlarmReceiver, restart, clock change"]
-        RA["RingingActivity"]
-        UI["Main screens<br/>home, edit, tags, settings"]
-    end
-    subgraph logic["2. Business logic, in :domain"]
-        ENG["AlarmEngine"]
-        RULES["AlarmRules"]
-        IREPO(( ))
-        INOT(( ))
-        IRNG(( ))
-        ICLK(( ))
-        ISCH(( ))
-    end
-    subgraph access["3. Android access, in :app"]
-        ITR(( ))
-        ITW(( ))
-        REPO["RoomAlarmRepository"]
-        NOT["SystemAlarmNotifier"]
-        RNG["RingingService"]
-        CLK["SystemClockReader"]
-        SCH["SystemAlarmScheduler"]
-        TAG["NfcTagAccess"]
-    end
-    subgraph android["4. Android and storage"]
-        DB[("Room<br/>database")]
-        NM["Notification<br/>Manager"]
-        SND["Sound and<br/>vibration"]
-        SYS["Clock"]
-        AM["AlarmManager"]
-        NFC["NFC"]
-    end
-    RCV --> ENG
-    RA --> ENG
-    UI --> ENG
-    RA -.-> ITR
-    UI -.-> ITR
-    UI -.-> ITW
-    ENG --> RULES
-    ENG -. "Alarm<br/>Repository" .-> IREPO
-    ENG -. "Alarm<br/>Notifier" .-> INOT
-    ENG -. "Alarm<br/>Ringer" .-> IRNG
-    ENG -. "Clock<br/>Reader" .-> ICLK
-    ENG -. "Alarm<br/>Scheduler" .-> ISCH
-    IREPO --- REPO
-    INOT --- NOT
-    IRNG --- RNG
-    ICLK --- CLK
-    ISCH --- SCH
-    ITR -- "Tag<br/>Reader" --- TAG
-    ITW -- "Tag<br/>Writer" --- TAG
-    REPO --> DB
-    NOT --> NM
-    RNG --> SND
-    CLK --> SYS
-    SCH --> AM
-    TAG --> NFC
-    classDef theirs stroke-dasharray:5 4
-    class DB,NM,SND,SYS,AM,NFC theirs
-    classDef ball fill:#fff,stroke:#57606a,stroke-width:2px
-    class IREPO,INOT,IRNG,ICLK,ISCH,ITR,ITW ball
-    style entry fill:#eaf2ff,stroke:#8fb3e8
-    style access fill:#eaf2ff,stroke:#8fb3e8
-    style logic fill:#e6f6ea,stroke:#7fc292
-    style android fill:#f3f4f6,stroke:#b4bac2
-    linkStyle default stroke-width:1.5px
-```
+![Structure of the app in four layers: entry points, business logic, Android access, and Android and storage](structure.drawio.svg)
+
+To change the diagram, open `docs/structure.drawio.svg` in [draw.io](https://app.diagrams.net) and save it in the same format.
 
 - **Colours show the module.** Blue is `:app`, green is `:domain`, and grey is not ours.
-- **Boxes are our classes.** That includes `RingingService`, `RingingActivity` and the receivers, although Android creates those three.
-- **Small circles are interfaces**, as in UML. A solid line joins each one to the class that provides it, and a dotted arrow comes from each class that uses it.
+- **Boxes are our classes.** That includes `RingingService`, `RingingActivity` and the two receivers, although Android creates those four.
+- **Interfaces use UML's ball and socket.** The ball belongs to the class that provides the interface, and the socket to the class that uses it. `TagReader` has two sockets because two classes use it.
 - **Dashed outlines** are parts of Android, or storage.
-
-Three links run back up and are left out to keep the diagram readable. `AlarmManager` wakes `AlarmReceiver` when an alarm is due, `RingingService` opens `RingingActivity`, and the main screens watch the repository for changes. The [ringing sequence](#ringing) shows the first two in order.
+- **Orange arrows** go back up the layers. They are how ringing starts: `AlarmManager` wakes `AlarmReceiver` when an alarm is due, and `RingingService` opens `RingingActivity`. The [ringing sequence](#ringing) shows the order.
 
 | Part | Job |
 |---|---|
 | `AlarmRules` | Pure functions: alarm times, next occurrence, session changes, overlaps, validation, puzzles |
-| `AlarmEngine` | Runs the rules and has the result carried out. The only code that changes alarm sets or sessions. Handles one request at a time. |
+| `AlarmEngine` | Runs the rules and has the result carried out. Screens and receivers go through it to read or change alarm sets and sessions. Handles one request at a time. |
+| `AlarmReceiver` | Runs when an alarm that we set is due. Keeps the phone awake and calls the engine, so that ringing can start. |
+| `SystemEventReceiver` | Runs when Android announces a restart, an app update, a clock or time zone change, or that exact alarms are now allowed. Tells the engine to check again, and whether the clock was changed. |
 | `RingingService` | A foreground service that plays, vibrates and shows the notification while ringing |
 | `RingingActivity` | The screen over the lock screen |
 | `NfcTagAccess` | Reads and writes tags. Provides two interfaces, `TagReader` and `TagWriter`. |
@@ -111,17 +71,28 @@ The engine decides, for example, that a "missed alarm" notification is needed. S
 
 | Interface, in `:domain` | Job | Implemented by, in `:app` |
 |---|---|---|
-| `AlarmRepository` | Loads and saves alarm sets, sessions and the last trusted clock. Screens watch it with a Kotlin `Flow` to stay up to date, but never save through it. | `RoomAlarmRepository`, using `AlarmDao` |
+| `AlarmRepository` | Loads and saves alarm sets, sessions and the last trusted clock. Only the engine uses it. | `AlarmRepositoryImpl`, using `AlarmDao` |
 | `AlarmScheduler` | Sets and cancels alarms | `SystemAlarmScheduler`, using `AlarmManager` |
 | `AlarmRinger` | Starts and stops ringing | A few lines that start and stop `RingingService` |
 | `AlarmNotifier` | Shows "missed alarm" notifications | `SystemAlarmNotifier`, using `NotificationManager` |
 | `ClockReader` | Reads the time, time since the phone started, boot count and time zone | `SystemClockReader`, using `System`, `SystemClock` and `Settings.Global` |
 
-Each has only one implementation in the app. They exist so that the engine can stay in `:domain`, and so that tests can use simple stand-ins.
+`AlarmRepositoryImpl` is named after its data, not its database. Only `AlarmDao` and the classes around it know that the data is in Room.
 
-Tags, sounds and settings have repositories of their own, which the screens use directly.
+Each interface has only one implementation in the app. They exist so that the engine can stay in `:domain`, and so that tests can use simple stand-ins.
+
+Tags, sounds and settings have repositories of their own. Screens use those directly, because they are simple lists with almost no rules. The few they have are [plain functions in `:domain`](#decisions-kept-out-of-android-classes).
 
 Screens, receivers and the inside of `RingingService` are not wrapped. They are Android code by nature, so a wrapper would not make them easier to test.
+
+### How screens stay up to date
+
+Screens get everything about alarms from `AlarmEngine`, never from `AlarmRepository`. The engine provides a Kotlin `Flow` with the alarm sets, when each one next rings, and the session in progress. Nothing polls: the engine sends a new value when something changes, and any open screen redraws.
+
+Going through the engine matters for two reasons:
+
+- "When does this next ring?" is a rule, so it is worked out in one place and not on each screen.
+- If a save fails, the engine carries on with the state it has in memory. The database would still hold the old one.
 
 ### Reading and writing tags
 
@@ -150,7 +121,7 @@ Some classes in `:app` need an answer that has nothing to do with Android. `:dom
 | Need | Choice | Why |
 |---|---|---|
 | Screens | Jetpack Compose with Material 3 | Android's current standard for Kotlin |
-| Storage | Room 3 | Checked queries, and links between tables stop a tag in use from being removed |
+| Storage | Room 3, Google's library for working with an SQLite database | Checked queries, and links between tables stop a tag in use from being removed |
 | Dates and times | `java.time` | Built in from Android 8.0, our minimum |
 | Background work | Kotlin coroutines | Standard for Kotlin, and usable in `:domain` because they do not depend on Android |
 | Wiring | One hand-written `AppContainer` class | The app is too small to need a dependency injection library |
@@ -275,11 +246,11 @@ Only two alarms are ever set with Android. Setting one again replaces the old on
 | Next ring | `setAlarmClock` | The earliest upcoming start, Marathon alarm or snooze end. It also shows the alarm icon in the status bar. |
 | Check | `setExactAndAllowWhileIdle` | While ringing, runs `reconcile()` after one minute or at the time limit, whichever is sooner |
 
-**The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. The receiver also sets a check before it does anything else, which covers a crash partway through `reconcile()`. The service keeps its own timer for the time limit, and the check alarm is the backup.
+**The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. `AlarmReceiver` also sets a check before it does anything else, which covers a crash partway through `reconcile()`. The service keeps its own timer for the time limit, and the check alarm is the backup.
 
 On Android 12 and 12L, the user can take away the exact alarm permission. Android then stops the app and cancels its alarms without telling it. Without the permission, Android allows only inexact alarms, and those [may not start a foreground service](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start).
 
-The home screen then warns that alarms will not work, with a link to the setting. As a backup, the scheduler sets an inexact alarm. If the service cannot start, the receiver posts a full-screen notification that plays the alarm sound itself. Android 13 and later are not affected, because users cannot switch off `USE_EXACT_ALARM`.
+The home screen then warns that alarms will not work, with a link to the setting. As a backup, the scheduler sets an inexact alarm. If the service cannot start, `AlarmReceiver` posts a full-screen notification that plays the alarm sound itself. Android 13 and later are not affected, because users cannot switch off `USE_EXACT_ALARM`.
 
 `setAlarmClock` [works while the phone is idle and may start a foreground service](https://developer.android.com/reference/android/app/AlarmManager).
 
@@ -312,7 +283,7 @@ sequenceDiagram
 ```
 
 - **Starting:** the service shows its notification first, then plays. The notification is marked for immediate display, because Android 12 and later can otherwise [hold it back for 10 seconds](https://developer.android.com/about/versions/12/behavior-changes-all), and the ringing screen with it.
-- **Staying awake:** the receiver takes a wake lock and the service holds it until ringing stops. The ringing screen keeps the display on, so the phone does not lock again on the way to the tag.
+- **Staying awake:** `AlarmReceiver` takes a wake lock and the service holds it until ringing stops. The ringing screen keeps the display on, so the phone does not lock again on the way to the tag.
 - **Sound:** looped through the alarm volume. The volume buttons work as normal.
 - **Opening the screen:** the notification carries a full-screen alert. Android opens it only when the phone is locked or its screen is off. Otherwise, or if the user has turned full-screen alerts off, it shows an ordinary alert that opens the screen when tapped.
 - **Turning the display on again:** Android opens the full-screen alert only for a new notification, not an updated one. Each alarm, including each ring after a snooze, therefore uses a new notification ID.
@@ -388,12 +359,14 @@ Google's [reference page](https://developer.android.com/reference/android/app/Al
 
 | What | How |
 |---|---|
-| Rules | Unit tests. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts, clock changes, a wrong clock after a restart, travel, and requests that arrive just as an alarm starts. Random timelines check that no alarm is lost, no session gets stuck, and a second `catchUp()` changes nothing. |
+| Rules | Unit tests with a pretend clock, so nothing waits. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts, clock changes, a wrong clock after a restart, travel, and requests that arrive just as an alarm starts. Random timelines check that no alarm is lost, no session gets stuck, and a second `catchUp()` changes nothing. |
 | Engine | Unit tests in `:domain`, with stand-ins for its five interfaces |
 | Repositories | Tests with a real Room database |
 | Ringing over the lock screen, restarts, the app being killed or stopped while ringing | Automated tests on the emulator from `task emulator` |
 | Screens that use tags | Automated tests on the emulator, with stand-ins for `TagReader` and `TagWriter` |
 | Reading and writing real tags | By hand on real phones, because the emulator has no NFC |
+
+**Shorter times for testing on a phone.** `AlarmRules` is given an `AlarmLimits`, which holds how long an alarm rings (10 minutes) and how early it can be skipped (4 hours). A debug build can pass in shorter ones, such as ringing for 30 seconds. The released app always uses the defaults.
 
 New tasks in `Taskfile.yml`: `build`, `test`, `test:device`, `lint` and `install`.
 
