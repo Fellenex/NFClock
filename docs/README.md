@@ -8,6 +8,7 @@ Requirements for rebuilding NFClock in Kotlin, based on the 2015 [project poster
 | [domain-model.md](domain-model.md) | The concepts, scheduling rules and ringing states, with worked examples |
 | [decisions.md](decisions.md) | How the poster's ambiguities were settled |
 | [technical-design.md](technical-design.md) | How the app will be built: structure, scheduling, ringing, NFC, testing and build order |
+| [architectural-decisions.md](architectural-decisions.md) | The main choices about how the app is built, and why |
 | [legacy-app.md](legacy-app.md) | What the 2015 Java code does and does not do |
 
 When the sources disagree, [decisions.md](decisions.md) wins, then later poster phases over earlier ones. The Java code is never the deciding source.
