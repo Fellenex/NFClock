@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 class SilencingStyleTest {
     @Test
     fun `these are all the styles`() {
-        val styles = SilencingStyle::class.java.permittedSubclasses.map { it.simpleName }
+        val styles = SilencingStyle::class.sealedSubclasses.map { it.simpleName }
         assertEquals(setOf("ScreenTap", "MathPuzzle", "NfcTap"), styles.toSet())
     }
 }

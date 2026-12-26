@@ -1,4 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NFClock</string>
+    <string name="alarm">Alarm</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Home -->
+    <string name="create_alarm">Create New Alarm</string>
+    <string name="no_alarms">You have no alarms yet.</string>
+    <string name="no_alarms_hint">Tap Create New Alarm to add one.</string>
+    <string name="every_day">Every day</string>
+    <string name="alarm_off">Off</string>
+    <string name="rings_today">Rings today</string>
+    <string name="rings_tomorrow">Rings tomorrow</string>
+    <string name="rings_on">Rings on %1$s</string>
+    <string name="alarm_switch">Alarm at %1$s</string>
+
+    <!-- Form -->
+    <string name="new_alarm">New alarm</string>
+    <string name="edit_alarm">Edit alarm</string>
+    <string name="save_alarm">Save Alarm</string>
+    <string name="delete_alarm">Delete</string>
+    <string name="delete_question">Delete this alarm?</string>
+    <string name="name">Name (optional)</string>
+    <string name="days">Days</string>
+    <string name="no_days_hint">With no days selected, it rings every day.</string>
+    <string name="days_hint">Rings every week on the days you select.</string>
+    <string name="vibrate">Vibrate</string>
+
+    <!-- Refused requests -->
+    <string name="refused_active">This alarm is ringing. Stop it before you change it.</string>
+    <string name="refused_take_over">This would take over from the alarm that is ringing. Stop that one first.</string>
+    <string name="refused_invalid">This alarm is not complete, so it was not saved.</string>
+    <string name="refused_deleted">This alarm has been deleted.</string>
+    <string name="refused_other">That was not possible. Please try again.</string>
+
+    <!-- Warnings -->
+    <string name="warnings_title">Your alarms may not work</string>
+    <string name="fix">Fix</string>
+    <string name="warning_notifications">Notifications are off, so the alarm screen cannot open.</string>
+    <string name="warning_ringing_notifications">Notifications for ringing alarms are silent, so the alarm screen cannot open.</string>
+    <string name="warning_exact_alarms">NFClock may not set alarms, so they can ring late.</string>
+    <string name="warning_full_screen">Full-screen alerts are off, so the alarm screen cannot open over the lock screen.</string>
+    <string name="warning_battery">Battery use is restricted, so alarms can be lost.</string>
+    <string name="warning_do_not_disturb">Do Not Disturb is on and silences alarms.</string>
+
+    <!-- Ringing -->
+    <string name="stop_alarm">Stop alarm</string>
+    <string name="how_to_silence">Tap the button to stop the alarm.</string>
+
+    <!-- Notifications -->
+    <string name="channel_ringing">Ringing alarms</string>
+    <string name="channel_ringing_with_sound">Ringing alarms, backup</string>
+    <string name="channel_missed">Missed alarms</string>
+    <string name="ringing_notification">Ringing now. Tap to open.</string>
+    <string name="missed_title">Missed alarm</string>
+    <string name="missed_title_named">Missed alarm: %1$s</string>
+    <string name="missed_not_silenced">It rang at %1$s and nobody stopped it.</string>
+    <string name="missed_never_rang">It was due at %1$s, but the phone was off or NFClock could not run.</string>
+    <string name="missed_do_not_disturb">It was due at %1$s, but Do Not Disturb kept it silent.</string>
 </resources>

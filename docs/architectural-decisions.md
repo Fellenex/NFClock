@@ -57,5 +57,6 @@ IDs never change. A new decision takes the next free number, whichever table it 
 | A23 | Room, on an SQLite database | Queries are checked when the app is built, and a tag in use cannot be removed |
 | A24 | Storage that is readable before the first unlock | Alarms must ring after an overnight restart |
 | A25 | A hand-written `AppContainer` connects the classes | The app is too small to need a dependency injection library |
+| A30 | `:domain` is compiled for Java 8 | Android 8 has only the Java 8 parts of `java.time`. The compiler now refuses newer calls, which would crash on older phones. |
 | A26 | The Android SDK and emulator run in Docker, with Task commands | Nothing to install but Docker Desktop and Task, and every computer builds the same way |
 | A27 | draw.io for the structure diagram, Mermaid for simple ones | Mermaid chooses its own layout, which made the structure hard to read |

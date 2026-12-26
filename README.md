@@ -9,7 +9,7 @@ There are two kinds of alarm:
 
 If you do not need a tag, either kind can use a math puzzle or a tap on the screen instead.
 
-**NFClock is still being built.** It started as a student project in 2015 and is now being rewritten in Kotlin. For now the app opens to an empty home screen. See the [roadmap](#roadmap) for what comes next.
+**NFClock is still being built.** It started as a student project in 2015 and is now being rewritten in Kotlin. For now it is a basic alarm clock: you can set Classic alarms, and tap the screen to stop them. See the [roadmap](#roadmap) for what comes next.
 
 ## Run it on your computer
 
@@ -116,6 +116,7 @@ flowchart TB
 | Gradle | Downloads libraries, and works out which steps to run and in what order | [settings.gradle.kts](settings.gradle.kts) and [build.gradle.kts](build.gradle.kts) |
 | Android Gradle Plugin | Teaches Gradle to build Android apps, including compiling their Kotlin | [app/build.gradle.kts](app/build.gradle.kts) |
 | Kotlin plugins | Compile `domain`, and add Compose support to `app` | Each module's `build.gradle.kts` |
+| KSP and Room | Write the database code from the classes in `app/src/main/kotlin/storage/`, and record its tables in `app/schemas/` | [app/build.gradle.kts](app/build.gradle.kts) |
 
 The versions of the plugins and libraries are in [libs.versions.toml](gradle/libs.versions.toml). The Gradle version is in [gradle-wrapper.properties](gradle/wrapper/gradle-wrapper.properties): the `gradlew` script downloads that version the first time it runs.
 
@@ -142,9 +143,9 @@ Each step is one pull request that leaves the app working.
 | Step | What it adds | Status |
 |---|---|---|
 | 1. Project | A Kotlin app that builds, installs and runs its tests | Done |
-| 2. Rules | The logic for when alarms ring, with nothing to see yet | In review |
-| 3. A basic alarm clock | Set a Classic alarm, have it ring over the lock screen, and tap to stop it | Next |
-| 4. Marathon, snooze and sounds | Repeating alarms, snoozing and your own sounds | |
+| 2. Rules | The logic for when alarms ring, with nothing to see yet | Done |
+| 3. A basic alarm clock | Set a Classic alarm, have it ring over the lock screen, and tap to stop it | In review |
+| 4. Marathon, snooze and sounds | Repeating alarms, snoozing and your own sounds | Next |
 | 5. NFC | Register tags and use them to silence alarms | |
 | 6. Remaining features | Math puzzles, skipping an alarm early, and settings | |
 | 7. Release | Google Play, after checks on real phones | |

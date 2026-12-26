@@ -18,6 +18,8 @@ class AlarmConfigTest {
             clockTolerance = 5.minutes,
             sameStartWithin = 6.minutes,
             keepSessionsFor = 240.hours,
+            volumeDuringCall = 0.5f,
+            bundledSoundId = 7,
         )
         val byPosition = AlarmConfig(
             1.minutes,
@@ -27,6 +29,8 @@ class AlarmConfigTest {
             5.minutes,
             6.minutes,
             240.hours,
+            0.5f,
+            7,
         )
         assertEquals(byName, byPosition)
     }

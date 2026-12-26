@@ -125,7 +125,7 @@ class AlarmRules(private val config: AlarmConfig = AlarmConfig()) {
     /**
      * Creates or replaces an alarm set. Also used to switch one on or off.
      *
-     * A new set needs an id higher than any before it.
+     * A new set needs an id higher than any other set has.
      */
     fun save(state: AlarmState, clock: PhoneClock, set: AlarmSet): AlarmUpdate {
         val caughtUp = catchUp(state, clock)
@@ -243,7 +243,7 @@ class AlarmRules(private val config: AlarmConfig = AlarmConfig()) {
                 snoozedUntil = null,
             )
         } else if (schedule is AlarmSchedule.Marathon) {
-            val intervals = Duration.between(firstAlarmAt!!, now).dividedBy(schedule.interval)
+            val intervals = Duration.between(firstAlarmAt!!, now).toMinutes() / schedule.intervalMinutes
             val later = intervals.coerceIn(0, schedule.laterAlarms.toLong())
             session = copy(alarmNumber = later.toInt() + 1, alarmDueAt = firstAlarmAt + schedule.interval.multipliedBy(later))
         }
