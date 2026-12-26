@@ -43,7 +43,7 @@ IDs never change. A new decision takes the next free number, whichever table it 
 |---|---|---|
 | A17 | "Engine", not "Service", for business logic | On Android, a service is a component that runs in the background |
 | A18 | Interfaces get the plain name, with no `I` prefix | Most code uses the interface, and Kotlin has no prefix convention |
-| A19 | `AlarmRepositoryImpl`, not `DefaultAlarmRepository` | "Default" reads as "default alarm" |
+| A19 | Repository implementations end in `Impl`: `AlarmRepositoryImpl`, not `DefaultAlarmRepository` | "Default" reads as "default alarm" |
 | A20 | Repositories are named after their data, not their database | The database can change without the name becoming wrong |
 | A21 | `reconcile()` and `catchUp()`, not `sync()` | "Sync" suggests a server. The two names separate acting from calculating. |
 

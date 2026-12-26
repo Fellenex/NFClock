@@ -1,6 +1,17 @@
 # Conventions
 
-How to work in this repo. Add new conventions here, not to local memory. Design decisions belong in [architectural-decisions.md](docs/architectural-decisions.md).
+How to work in this repo.
+
+## Where to write things down
+
+Each rule has one home, and none goes in local memory:
+
+- **[architectural-decisions.md](docs/architectural-decisions.md)** holds what was chosen for NFClock, and why. Use it if someone might ask "why is it like this?" or want to reopen the choice. It includes the rules for naming classes and choosing a diagram tool.
+- **This file** holds instructions to follow while writing code, docs or comments.
+
+If something fits both, put it in the decisions. Claude Code loads them with this line:
+
+@docs/architectural-decisions.md
 
 ## GitHub
 
@@ -13,14 +24,9 @@ How to work in this repo. Add new conventions here, not to local memory. Design 
 - Plain data types go in a `data` subpackage, such as `domain/data/`.
 - Test helpers go in a `_support` subfolder of the tests. Otherwise it is unclear why their names don't end in `Test` and why they match no source file.
 
-## Names
-
-- An interface gets the plain name, and its only implementation ends in `Impl`: `AlarmRepository` and `AlarmRepositoryImpl`. Don't use a `Default` prefix.
-- Name repositories after their data, not their database: not `RoomAlarmRepository`.
-- Classes that wrap an Android service keep names such as `SystemAlarmScheduler`.
-
 ## Diagrams
 
-- Use draw.io (`.drawio.svg`, embedded as an image) where layout matters, and Mermaid for simple diagrams. If a Mermaid diagram needs its layout fought over, switch to draw.io.
+- Save draw.io diagrams as `.drawio.svg` and embed them as images.
+- If a Mermaid diagram needs its layout fought over, switch to draw.io.
 - Always use light versions, not dark.
 - Draw interfaces as UML balls and sockets, not class boxes.
