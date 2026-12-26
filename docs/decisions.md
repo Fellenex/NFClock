@@ -2,7 +2,7 @@
 
 The poster's text and its four generations of mockups disagree in places and leave some behaviour out. This page records how each gap was settled.
 
-Confirmed by the project owner on 2026-12-24.
+Confirmed by the project owner on 2026-12-24, except D31 to D33, which were confirmed on 2026-12-25.
 
 ## Alarm sets and scheduling
 
@@ -32,11 +32,13 @@ Confirmed by the project owner on 2026-12-24.
 | D10 | What if a Classic alarm, or the last Marathon alarm, is not silenced? | Text: "end time: last alarm stops ringing". | It rings for up to 10 minutes, past the end time if needed, then leaves a "missed alarm" notification. |
 | D15 | Can a set be silenced when it is not ringing? | Not covered. | Yes, while snoozed and from 4 hours before it starts. Silencing early skips that day only. |
 | D16 | What exactly is the emergency stop? | Not covered. | Hold a button for 30 seconds, then type a displayed sentence. The alarm keeps ringing throughout. |
+| D33 | What if someone cannot hold a button? | Not covered. | With an accessibility tool on, one press starts the 30 seconds and another cancels it. The sentence is still needed. |
 | D17 | How hard is the math puzzle? | Not covered. | Each alarm set has an easy, medium or hard setting. |
 | D25 | What are the difficulty levels? | Not covered. | Always three problems. Easy: single-digit sums. Medium: two-digit sums. Hard: multiplication. New sets start on Medium. |
 | D30 | What works while the phone is locked? | Not covered. | Everything except the NFC tap, which Android only allows once the phone is unlocked. |
 | D21 | Where do sounds come from? | Mockups name commercial songs. | The phone's alarm sounds and the user's own audio files. One bundled sound is the backup. |
 | D22 | Can the user turn the volume down while an alarm rings? | Not covered. | Yes. The volume buttons work as normal. |
+| D31 | What does an alarm do during a phone call? | Not covered. | It vibrates and plays quietly, then returns to full volume when the call ends. |
 
 ## NFC tags and release
 
@@ -45,6 +47,7 @@ Confirmed by the project owner on 2026-12-24.
 | D4 | Which NFC tag works? | Text: "NFC chip (placed far from bed)". No setup screen is shown. | Tags are registered and named. Each NFC alarm set uses one of them. |
 | D8 | Who is the app for? | Text: launch on the Play Store. | Play Store release, Android 8.0 and later. |
 | D18 | How is a tag recognised? | Not covered. | The app writes its own code to the tag, so tags must be writable. |
+| D32 | What if a tag already has an NFClock code? | Not covered. | The app uses the existing code, so phones can share a tag and tags can be added back after a reinstall. |
 | D19 | Can the app be installed on phones without NFC? | Not covered. | Yes, with NFC tap unavailable. |
 | D24 | What application ID will the release use? | Code: `com.project.team16.nfclock`. | `io.github.fellenex.nfclock`. It cannot change after the first upload. |
 | D27 | What is in the first release? | Not covered. | Every requirement in [requirements.md](requirements.md). Its out-of-scope list is confirmed too. |

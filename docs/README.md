@@ -7,6 +7,7 @@ Requirements for rebuilding NFClock in Kotlin, based on the 2015 [project poster
 | [requirements.md](requirements.md) | What the app must do, with a source for each requirement, plus Android constraints and risks |
 | [domain-model.md](domain-model.md) | The concepts, scheduling rules and ringing states, with worked examples |
 | [decisions.md](decisions.md) | How the poster's ambiguities were settled |
+| [technical-design.md](technical-design.md) | How the app will be built: structure, scheduling, ringing, NFC, testing and build order |
 | [legacy-app.md](legacy-app.md) | What the 2015 Java code does and does not do |
 
 When the sources disagree, [decisions.md](decisions.md) wins, then later poster phases over earlier ones. The Java code is never the deciding source.
@@ -15,4 +16,4 @@ When the sources disagree, [decisions.md](decisions.md) wins, then later poster 
 
 The Android tools run in Docker, so the computer only needs Docker Desktop and [Task](https://taskfile.dev). Run `task` to list the commands. The first run downloads the Android SDK and accepts [its licence](https://developer.android.com/studio/terms).
 
-**Status:** requirements settled 2026-12-24. The technical design has not been started.
+**Status:** requirements settled 2026-12-24. Technical design drafted 2026-12-25. Building has not started.

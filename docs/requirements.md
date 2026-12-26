@@ -32,7 +32,7 @@ NFClock answers the first with an NFC tag placed far from the bed, and the secon
 **Source** says where each requirement comes from:
 
 - **P1** to **P4**: the poster's phase 1 to 4 text or images
-- **D1** to **D30**: a decision in [decisions.md](decisions.md)
+- **D1** to **D33**: a decision in [decisions.md](decisions.md)
 - **Derived**: not in the poster, but another requirement fails without it
 
 Every requirement here is needed for the first release *(D27)*.
@@ -71,6 +71,7 @@ Every requirement here is needed for the first release *(D27)*.
 | RING-9 | The ringing screen appears over the lock screen and turns the display on. | Derived |
 | RING-10 | Alarms use the phone's alarm volume, not its media or ring volume. The volume buttons work as normal. | Derived, D22 |
 | RING-11 | If two alarm sets overlap, the one that would run latest continues and the other ends for that day. | D20 |
+| RING-12 | During a phone call, an alarm vibrates and plays quietly. It returns to full volume when the call ends. | D31 |
 
 ## Silencing
 
@@ -89,6 +90,8 @@ Every requirement here is needed for the first release *(D27)*.
 | SIL-11 | From 4 hours before a set starts, the user can skip it for that day by completing its silencing action in the app. | D15 |
 | SIL-12 | If the phone is locked when an NFC alarm rings, the ringing screen asks the user to unlock it and then tap the tag. The alarm keeps ringing until the tag is read. Unlocking alone does not silence it. | Derived |
 | SIL-13 | Snooze, screen tap, the math puzzle and the emergency stop all work without unlocking the phone. | D30 |
+| SIL-14 | While an alarm set is ringing or snoozed, the app refuses to save or turn on another set that would take over from it. | Derived |
+| SIL-15 | With an accessibility tool on, the emergency stop also accepts one press to start its 30 seconds and another to cancel. | D33 |
 
 SIL-8 closes an easy way around the tag: opening the home screen and switching the alarm off.
 
@@ -102,7 +105,8 @@ SIL-8 closes an easy way around the tag: opening the home screen and switching t
 | TAG-4 | The user can register a tag while creating an alarm set. | Derived |
 | TAG-5 | The app refuses a tag it cannot write to, and says why. | D18 |
 | TAG-6 | On a phone without NFC, the app installs and works, with NFC tap unavailable. | D19 |
-| TAG-7 | The app asks before overwriting a tag that already holds something. | Derived |
+| TAG-7 | The app asks before overwriting a tag that holds anything other than an NFClock code. | Derived |
+| TAG-8 | If a tag already has an NFClock code, the app uses that code and does not rewrite the tag. | D32 |
 
 ## Screens
 
@@ -132,7 +136,7 @@ The phase 4 screens are the visual starting point because they came after user t
 | REL-2 | A restart during an alarm set does not end it. Ringing resumes if the set is still in progress. | Derived |
 | REL-3 | Alarms are recalculated when the time, date or time zone changes. | Derived |
 | REL-4 | If a chosen sound is missing or unplayable, the alarm plays the app's bundled sound. | D21 |
-| REL-5 | If a permission needed for ringing is missing, the app says so before the user relies on an alarm. | Derived |
+| REL-5 | If a missing permission or a phone setting would stop an alarm from ringing, the app says so before the user relies on it. | Derived |
 
 ## Technical constraints
 
