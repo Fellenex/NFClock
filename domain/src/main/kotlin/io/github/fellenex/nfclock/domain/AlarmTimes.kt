@@ -5,13 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** How long the last alarm of a session rings if nobody responds. */
-val TIME_LIMIT: Duration = Duration.ofMinutes(10)
-
 internal val Schedule.interval: Duration get() = Duration.ofMinutes(intervalMinutes.toLong())
-
-/** From the first alarm to the end of the last one, if nobody responds. */
-internal val Schedule.window: Duration get() = interval.multipliedBy(laterAlarms.toLong()) + TIME_LIMIT
 
 internal data class Start(val date: LocalDate, val at: Instant)
 
@@ -43,10 +37,4 @@ internal fun AlarmSet.startsFrom(from: Instant, zone: ZoneId): Sequence<Start> {
         .filter(::runsOn)
         .map { startOn(it, zone) }
         .filter { it.at >= from }
-}
-
-/** When a session would end if nobody responded. */
-internal fun Session.finish(schedule: Schedule): Instant = when (schedule) {
-    is Schedule.Marathon -> firstAlarmAt!! + schedule.window
-    is Schedule.Classic -> (if (state == Session.State.SNOOZED) snoozedUntil!! else alarmDueAt!!) + TIME_LIMIT
 }

@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  *
  * Times are written like "03-02 21:00", in 2027. [log] holds what the user would notice.
  */
-class Phone(time: String, zone: String = "UTC") {
+class Phone(time: String, zone: String = "UTC", val rules: AlarmRules = AlarmRules()) {
     var zone: ZoneId = ZoneId.of(zone)
         private set
     private var sinceBoot = Duration.ofMinutes(5)
@@ -42,13 +42,13 @@ class Phone(time: String, zone: String = "UTC") {
     fun instant(time: String): Instant =
         LocalDateTime.parse("2027-${time.replace(' ', 'T')}").atZone(zone).toInstant()
 
-    fun save(set: AlarmSet) = apply(AlarmRules.save(state, clock, set))
-    fun delete(set: AlarmSet) = apply(AlarmRules.delete(state, clock, set.id))
-    fun skip(set: AlarmSet, start: Instant) = apply(AlarmRules.skip(state, clock, set.id, start))
-    fun silence(session: Session = active!!) = apply(AlarmRules.silence(state, clock, session.key))
-    fun emergencyStop(session: Session = active!!) = apply(AlarmRules.emergencyStop(state, clock, session.key))
-    fun snooze(session: Session = active!!) = apply(AlarmRules.snooze(state, clock, session.key))
-    fun catchUp(clockWasSet: Boolean = false) = apply(AlarmRules.catchUp(state, clock, clockWasSet))
+    fun save(set: AlarmSet) = apply(rules.save(state, clock, set))
+    fun delete(set: AlarmSet) = apply(rules.delete(state, clock, set.id))
+    fun skip(set: AlarmSet, start: Instant) = apply(rules.skip(state, clock, set.id, start))
+    fun silence(session: Session = active!!) = apply(rules.silence(state, clock, session.key))
+    fun emergencyStop(session: Session = active!!) = apply(rules.emergencyStop(state, clock, session.key))
+    fun snooze(session: Session = active!!) = apply(rules.snooze(state, clock, session.key))
+    fun catchUp(clockWasSet: Boolean = false) = apply(rules.catchUp(state, clock, clockWasSet))
 
     fun runUntil(time: String) = runFor(Duration.between(now, instant(time)))
 
@@ -56,7 +56,7 @@ class Phone(time: String, zone: String = "UTC") {
         require(!duration.isNegative) { "Cannot run backwards" }
         val end = sinceBoot + duration
         while (isOn) {
-            val wake = listOfNotNull(AlarmRules.nextRing(state, clock), AlarmRules.nextCheck(state, clock)).minOrNull() ?: break
+            val wake = listOfNotNull(rules.nextRing(state, clock), rules.nextCheck(state, clock)).minOrNull() ?: break
             assertTrue(wake > now, "The next wake-up, $wake, is not after $now")
             val wakeSinceBoot = sinceBoot + Duration.between(now, wake)
             if (wakeSinceBoot > end) break

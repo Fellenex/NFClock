@@ -227,11 +227,11 @@ class RingingTest {
     fun `ringing is checked every minute and at the time limit`() {
         val phone = Phone("03-02 21:00")
         phone.save(classic(1, "07:00"))
-        assertNull(AlarmRules.nextCheck(phone.state, phone.clock))
+        assertNull(phone.rules.nextCheck(phone.state, phone.clock))
         phone.runUntil("03-03 07:00")
-        assertEquals(phone.instant("03-03 07:01"), AlarmRules.nextCheck(phone.state, phone.clock))
+        assertEquals(phone.instant("03-03 07:01"), phone.rules.nextCheck(phone.state, phone.clock))
         phone.runFor(9.minutes + 30.seconds)
-        assertEquals(phone.instant("03-03 07:10"), AlarmRules.nextCheck(phone.state, phone.clock))
+        assertEquals(phone.instant("03-03 07:10"), phone.rules.nextCheck(phone.state, phone.clock))
     }
 
     @Test

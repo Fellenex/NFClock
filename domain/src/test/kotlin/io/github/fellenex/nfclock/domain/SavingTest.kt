@@ -34,17 +34,17 @@ class SavingTest {
         phone.runUntil("03-03 06:00")
         phone.skip(set, phone.instant("03-03 07:00"))
         phone.save(set.copy(name = "Work"))
-        assertEquals(phone.instant("03-04 07:00"), AlarmRules.nextStart(phone.state, phone.state.sets.single(), phone.clock))
+        assertEquals(phone.instant("03-04 07:00"), phone.rules.nextStart(phone.state, phone.state.sets.single(), phone.clock))
         phone.save(set.copy(enabled = false))
         phone.save(set.copy(enabled = true))
-        assertEquals(phone.instant("03-03 07:00"), AlarmRules.nextStart(phone.state, phone.state.sets.single(), phone.clock))
+        assertEquals(phone.instant("03-03 07:00"), phone.rules.nextStart(phone.state, phone.state.sets.single(), phone.clock))
     }
 
     @Test
     fun `a set that is off does not ring`() {
         val phone = Phone("03-02 21:00")
         phone.save(classic(1, "07:00").copy(enabled = false))
-        assertNull(AlarmRules.nextRing(phone.state, phone.clock))
+        assertNull(phone.rules.nextRing(phone.state, phone.clock))
         phone.runUntil("03-04 12:00")
         phone.assertLog()
     }

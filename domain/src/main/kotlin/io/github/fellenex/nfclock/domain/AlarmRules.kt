@@ -31,22 +31,16 @@ enum class Refusal {
     UNKNOWN_SET,
 }
 
-/** The rules in docs/domain-model.md and docs/technical-design.md, as functions of the stored state and the clock. */
-object AlarmRules {
+/** The released app uses the defaults. Shorter ones save waiting when testing on a phone. */
+data class AlarmLimits(
+    /** How long the last alarm of a session rings if nobody responds. */
+    val ringFor: Duration = Duration.ofMinutes(10),
     /** How long before its start a set can be skipped. */
-    val SKIP_WINDOW: Duration = Duration.ofHours(4)
+    val skipWindow: Duration = Duration.ofHours(4),
+)
 
-    /** Clock differences smaller than this are drift, not a change. */
-    private val CLOCK_TOLERANCE: Duration = Duration.ofSeconds(2)
-
-    /** Flying across the date line repeats a date with its starts almost a day apart. Ordinary travel does not. */
-    private val SAME_START_WITHIN: Duration = Duration.ofHours(12)
-
-    /** Longer than the week that [latestStart] can look back. */
-    private val KEEP_SESSIONS_FOR: Duration = Duration.ofDays(14)
-
-    private val CHECK_EVERY: Duration = Duration.ofMinutes(1)
-
+/** The rules in docs/domain-model.md and docs/technical-design.md, as functions of the stored state and the clock. */
+class AlarmRules(private val limits: AlarmLimits = AlarmLimits()) {
     /**
      * Works out what should be happening now. Calling it again at the same moment changes nothing.
      *
@@ -100,7 +94,7 @@ object AlarmRules {
                 !session.isActive -> session
                 session.bootCount == clock.bootCount ->
                     session.adjustedTo(clock).advanced(state.scheduleOf(session), clock.now)
-                clock.sinceBoot >= TIME_LIMIT -> session.ended(State.MISSED, clock.now)
+                clock.sinceBoot >= limits.ringFor -> session.ended(State.MISSED, clock.now)
                 // Keeps its times, including the end of a snooze, for when the clock is right.
                 else -> session.copy(state = State.RINGING)
             }.also { if (session.isActive && it.state == State.MISSED) missed += it }
@@ -151,7 +145,7 @@ object AlarmRules {
     }
 
     fun canSkip(start: Instant, clock: PhoneClock): Boolean =
-        start > clock.now && start <= clock.now + SKIP_WINDOW
+        start > clock.now && start <= clock.now + limits.skipWindow
 
     /**
      * Creates or replaces an alarm set. Also used to switch one on or off.
@@ -212,7 +206,7 @@ object AlarmRules {
     fun nextCheck(state: AlarmState, clock: PhoneClock): Instant? {
         val session = state.activeSession?.takeIf { it.state == State.RINGING } ?: return null
         val limit = when {
-            session.isWaitingForClock(state, clock) -> clock.now + (TIME_LIMIT - clock.sinceBoot)
+            session.isWaitingForClock(state, clock) -> clock.now + (limits.ringFor - clock.sinceBoot)
             else -> session.finish(state.scheduleOf(session))
         }
         return minOf(limit, clock.now + CHECK_EVERY)
@@ -236,6 +230,15 @@ object AlarmRules {
     private fun Update.followedBy(next: Update) = next.copy(missed = missed + next.missed)
 
     private fun AlarmState.scheduleOf(session: Session): Schedule = set(session.alarmSetId)!!.schedule
+
+    /** From the first alarm to the end of the last one, if nobody responds. */
+    private val Schedule.window: Duration get() = interval.multipliedBy(laterAlarms.toLong()) + limits.ringFor
+
+    /** When a session would end if nobody responded. */
+    private fun Session.finish(schedule: Schedule): Instant = when (schedule) {
+        is Schedule.Marathon -> firstAlarmAt!! + schedule.window
+        is Schedule.Classic -> (if (state == State.SNOOZED) snoozedUntil!! else alarmDueAt!!) + limits.ringFor
+    }
 
     private fun clockChange(before: Duration, clock: PhoneClock): Duration =
         (clock.offset - before).takeIf { it.abs() >= CLOCK_TOLERANCE } ?: Duration.ZERO
@@ -279,7 +282,7 @@ object AlarmRules {
         val isAhead = start > clock.now
         return when {
             this.state == State.PASSED -> start + set.schedule.window > clock.now
-            this.state == State.SKIPPED -> movedBack && start > clock.now + SKIP_WINDOW
+            this.state == State.SKIPPED -> movedBack && start > clock.now + limits.skipWindow
             this.state == State.MISSED -> isAhead
             this.state == State.SUPERSEDED && firstAlarmAt == null -> isAhead
             // Flying west puts the start ahead too, but must not repeat an alarm the user has silenced.
@@ -355,4 +358,17 @@ object AlarmRules {
 
     /** Only catching up on a trusted clock updates [AlarmState.lastTrustedClock]. Expects a state that has just caught up. */
     private fun AlarmState.isClockTrusted(clock: PhoneClock) = lastTrustedClock?.bootCount == clock.bootCount
+
+    private companion object {
+        /** Clock differences smaller than this are drift, not a change. */
+        val CLOCK_TOLERANCE: Duration = Duration.ofSeconds(2)
+
+        /** Flying across the date line repeats a date with its starts almost a day apart. Ordinary travel does not. */
+        val SAME_START_WITHIN: Duration = Duration.ofHours(12)
+
+        /** Longer than the week that [latestStart] can look back. */
+        val KEEP_SESSIONS_FOR: Duration = Duration.ofDays(14)
+
+        val CHECK_EVERY: Duration = Duration.ofMinutes(1)
+    }
 }

@@ -280,7 +280,7 @@ class ClockChangeTest {
         val phone = phoneWith(marathon(1, "07:00", "08:00", every = 30))
         phone.runUntil("03-03 07:05")
         val drifted = phone.clock.copy(now = phone.now + 1.seconds)
-        assertEquals(phone.active!!.firstAlarmAt, AlarmRules.catchUp(phone.state, drifted).state.activeSession!!.firstAlarmAt)
+        assertEquals(phone.active!!.firstAlarmAt, phone.rules.catchUp(phone.state, drifted).state.activeSession!!.firstAlarmAt)
     }
 
     // Clocks that are wrong after a restart

@@ -42,12 +42,13 @@ class RandomTimelineTest {
                 assertEquals(before, phone.state, "Catching up twice changed something")
 
                 val ringing = phone.active?.takeIf { it.state == State.RINGING }
-                val longest = ringing?.let { phone.state.set(it.alarmSetId)!!.schedule.window } ?: Duration.ZERO
+                val schedule = ringing?.let { phone.state.set(it.alarmSetId)!!.schedule }
                 if (ringing == null || ringing.key != ringingSince?.first) {
                     ringingSince = ringing?.let { it.key to timeOn }
                 } else {
-                    val allowance = TIME_LIMIT.multipliedBy(phone.clock.bootCount - 1L)
-                    assertTrue(timeOn - ringingSince.second <= longest + allowance, "Stuck: $ringing")
+                    val fromFirstToLast = schedule!!.interval.multipliedBy(schedule.laterAlarms.toLong())
+                    val longest = fromFirstToLast + AlarmLimits().ringFor.multipliedBy(phone.clock.bootCount.toLong())
+                    assertTrue(timeOn - ringingSince.second <= longest, "Stuck: $ringing")
                 }
             }
             breakSomething(phone, random)
@@ -141,7 +142,7 @@ class RandomTimelineTest {
             2, 3 -> if (active != null) phone.snooze()
             4 -> {
                 val set = phone.state.sets.random(random)
-                AlarmRules.nextStart(phone.state, set, phone.clock)?.let { phone.skip(set, it) }
+                phone.rules.nextStart(phone.state, set, phone.clock)?.let { phone.skip(set, it) }
             }
         }
     }
