@@ -1,46 +1,21 @@
 package io.github.fellenex.nfclock.domain
 
-import io.github.fellenex.nfclock.domain.Session.State
+import io.github.fellenex.nfclock.domain.data.AlarmConfig
+import io.github.fellenex.nfclock.domain.data.AlarmSet
+import io.github.fellenex.nfclock.domain.data.AlarmState
+import io.github.fellenex.nfclock.domain.data.LastTrustedClock
+import io.github.fellenex.nfclock.domain.data.PhoneClock
+import io.github.fellenex.nfclock.domain.data.Refusal
+import io.github.fellenex.nfclock.domain.data.Schedule
+import io.github.fellenex.nfclock.domain.data.Session
+import io.github.fellenex.nfclock.domain.data.Session.State
+import io.github.fellenex.nfclock.domain.data.SilencingStyle
+import io.github.fellenex.nfclock.domain.data.Update
 import java.time.Duration
 import java.time.Instant
 
-/** The new state after catching up or a request, which the caller must save and act on even if the request was refused. */
-data class Update(
-    val state: AlarmState,
-    /** Sessions that need a "missed alarm" notification. */
-    val missed: List<Session> = emptyList(),
-    val refusal: Refusal? = null,
-)
-
-enum class Refusal {
-    /** The session the request was for has ended, or another has taken over. */
-    SESSION_NOT_CURRENT,
-
-    /** The session is current, but does not allow this. For example, Marathon alarms cannot be snoozed. */
-    NOT_ALLOWED,
-
-    /** The alarm set is ringing or snoozed, so it cannot be changed. */
-    SET_IS_ACTIVE,
-
-    /** The alarm set would take over from the one that is ringing or snoozed. */
-    WOULD_TAKE_OVER,
-
-    /** See [AlarmSet.problems]. */
-    INVALID_SET,
-
-    UNKNOWN_SET,
-}
-
-/** The released app uses the defaults. Shorter ones save waiting when testing on a phone. */
-data class AlarmLimits(
-    /** How long the last alarm of a session rings if nobody responds. */
-    val ringFor: Duration = Duration.ofMinutes(10),
-    /** How long before its start a set can be skipped. */
-    val skipWindow: Duration = Duration.ofHours(4),
-)
-
 /** The rules in docs/domain-model.md and docs/technical-design.md, as functions of the stored state and the clock. */
-class AlarmRules(private val limits: AlarmLimits = AlarmLimits()) {
+class AlarmRules(private val config: AlarmConfig = AlarmConfig()) {
     /**
      * Works out what should be happening now. Calling it again at the same moment changes nothing.
      *
@@ -94,7 +69,7 @@ class AlarmRules(private val limits: AlarmLimits = AlarmLimits()) {
                 !session.isActive -> session
                 session.bootCount == clock.bootCount ->
                     session.adjustedTo(clock).advanced(state.scheduleOf(session), clock.now)
-                clock.sinceBoot >= limits.ringFor -> session.ended(State.MISSED, clock.now)
+                clock.sinceBoot >= config.ringFor -> session.ended(State.MISSED, clock.now)
                 // Keeps its times, including the end of a snooze, for when the clock is right.
                 else -> session.copy(state = State.RINGING)
             }.also { if (session.isActive && it.state == State.MISSED) missed += it }
@@ -145,7 +120,7 @@ class AlarmRules(private val limits: AlarmLimits = AlarmLimits()) {
     }
 
     fun canSkip(start: Instant, clock: PhoneClock): Boolean =
-        start > clock.now && start <= clock.now + limits.skipWindow
+        start > clock.now && start <= clock.now + config.skipWindow
 
     /**
      * Creates or replaces an alarm set. Also used to switch one on or off.
@@ -206,7 +181,7 @@ class AlarmRules(private val limits: AlarmLimits = AlarmLimits()) {
     fun nextCheck(state: AlarmState, clock: PhoneClock): Instant? {
         val session = state.activeSession?.takeIf { it.state == State.RINGING } ?: return null
         val limit = when {
-            session.isWaitingForClock(state, clock) -> clock.now + (limits.ringFor - clock.sinceBoot)
+            session.isWaitingForClock(state, clock) -> clock.now + (config.ringFor - clock.sinceBoot)
             else -> session.finish(state.scheduleOf(session))
         }
         return minOf(limit, clock.now + CHECK_EVERY)
@@ -232,12 +207,12 @@ class AlarmRules(private val limits: AlarmLimits = AlarmLimits()) {
     private fun AlarmState.scheduleOf(session: Session): Schedule = set(session.alarmSetId)!!.schedule
 
     /** From the first alarm to the end of the last one, if nobody responds. */
-    private val Schedule.window: Duration get() = interval.multipliedBy(laterAlarms.toLong()) + limits.ringFor
+    private val Schedule.window: Duration get() = interval.multipliedBy(laterAlarms.toLong()) + config.ringFor
 
     /** When a session would end if nobody responded. */
     private fun Session.finish(schedule: Schedule): Instant = when (schedule) {
         is Schedule.Marathon -> firstAlarmAt!! + schedule.window
-        is Schedule.Classic -> (if (state == State.SNOOZED) snoozedUntil!! else alarmDueAt!!) + limits.ringFor
+        is Schedule.Classic -> (if (state == State.SNOOZED) snoozedUntil!! else alarmDueAt!!) + config.ringFor
     }
 
     private fun clockChange(before: Duration, clock: PhoneClock): Duration =
@@ -282,7 +257,7 @@ class AlarmRules(private val limits: AlarmLimits = AlarmLimits()) {
         val isAhead = start > clock.now
         return when {
             this.state == State.PASSED -> start + set.schedule.window > clock.now
-            this.state == State.SKIPPED -> movedBack && start > clock.now + limits.skipWindow
+            this.state == State.SKIPPED -> movedBack && start > clock.now + config.skipWindow
             this.state == State.MISSED -> isAhead
             this.state == State.SUPERSEDED && firstAlarmAt == null -> isAhead
             // Flying west puts the start ahead too, but must not repeat an alarm the user has silenced.

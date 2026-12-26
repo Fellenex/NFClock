@@ -1,7 +1,11 @@
 package io.github.fellenex.nfclock.domain
 
-import io.github.fellenex.nfclock.domain.AlarmSet.Problem
-import java.time.LocalTime
+import io.github.fellenex.nfclock.domain._support.classic
+import io.github.fellenex.nfclock.domain._support.marathon
+import io.github.fellenex.nfclock.domain.data.AlarmConfig
+import io.github.fellenex.nfclock.domain.data.AlarmSet.Problem
+import io.github.fellenex.nfclock.domain.data.PuzzleLevel
+import io.github.fellenex.nfclock.domain.data.Schedule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,8 +33,8 @@ class AlarmSetTest {
 
     @Test
     fun `snooze and puzzle defaults`() {
-        assertEquals(10, Schedule.Classic(LocalTime.of(7, 0)).intervalMinutes)
-        assertEquals(PuzzleLevel.MEDIUM, SilencingStyle.MathPuzzle().level)
+        assertEquals(10, AlarmConfig().defaultSnoozeMinutes)
+        assertEquals(PuzzleLevel.MEDIUM, AlarmConfig().puzzle.defaultLevel)
     }
 
     @Test

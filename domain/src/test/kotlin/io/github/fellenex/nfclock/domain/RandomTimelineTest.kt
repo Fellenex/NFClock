@@ -1,6 +1,15 @@
 package io.github.fellenex.nfclock.domain
 
-import io.github.fellenex.nfclock.domain.Session.State
+import io.github.fellenex.nfclock.domain._support.Phone
+import io.github.fellenex.nfclock.domain._support.hours
+import io.github.fellenex.nfclock.domain._support.minutes
+import io.github.fellenex.nfclock.domain._support.seconds
+import io.github.fellenex.nfclock.domain.data.AlarmConfig
+import io.github.fellenex.nfclock.domain.data.AlarmSet
+import io.github.fellenex.nfclock.domain.data.Schedule
+import io.github.fellenex.nfclock.domain.data.Session
+import io.github.fellenex.nfclock.domain.data.Session.State
+import io.github.fellenex.nfclock.domain.data.SilencingStyle
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -47,7 +56,7 @@ class RandomTimelineTest {
                     ringingSince = ringing?.let { it.key to timeOn }
                 } else {
                     val fromFirstToLast = schedule!!.interval.multipliedBy(schedule.laterAlarms.toLong())
-                    val longest = fromFirstToLast + AlarmLimits().ringFor.multipliedBy(phone.clock.bootCount.toLong())
+                    val longest = fromFirstToLast + AlarmConfig().ringFor.multipliedBy(phone.clock.bootCount.toLong())
                     assertTrue(timeOn - ringingSince.second <= longest, "Stuck: $ringing")
                 }
             }

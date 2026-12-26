@@ -1,6 +1,15 @@
-package io.github.fellenex.nfclock.domain
+package io.github.fellenex.nfclock.domain._support
 
-import io.github.fellenex.nfclock.domain.Session.State
+import io.github.fellenex.nfclock.domain.AlarmRules
+import io.github.fellenex.nfclock.domain.data.AlarmSet
+import io.github.fellenex.nfclock.domain.data.AlarmState
+import io.github.fellenex.nfclock.domain.data.PhoneClock
+import io.github.fellenex.nfclock.domain.data.Refusal
+import io.github.fellenex.nfclock.domain.data.Schedule
+import io.github.fellenex.nfclock.domain.data.Session
+import io.github.fellenex.nfclock.domain.data.Session.State
+import io.github.fellenex.nfclock.domain.data.SilencingStyle
+import io.github.fellenex.nfclock.domain.data.Update
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant

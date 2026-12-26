@@ -35,7 +35,7 @@ IDs never change. A new decision takes the next free number, whichever table it 
 | A13 | Only two alarms are set with Android: next ring and check | Setting one replaces the old one, so none are left behind |
 | A14 | A check runs every minute while ringing | Brings ringing back if the app crashes or is stopped |
 | A15 | The time is passed to the rules, never read by them | Tests can jump ahead instead of waiting |
-| A16 | Time limits are passed in as `AlarmLimits` | Testing on a phone can use shorter ones. The released app always uses the defaults. |
+| A16 | Values that can be tuned are passed in as `AlarmConfig`, not read from a file such as `.env` | Tests and debug builds can pass in others, and the compiler checks them. A phone has no `.env` to read when the app runs. The released app always uses the defaults. |
 
 ## Names
 

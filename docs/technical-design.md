@@ -366,7 +366,7 @@ Google's [reference page](https://developer.android.com/reference/android/app/Al
 | Screens that use tags | Automated tests on the emulator, with stand-ins for `TagReader` and `TagWriter` |
 | Reading and writing real tags | By hand on real phones, because the emulator has no NFC |
 
-**Shorter times for testing on a phone.** `AlarmRules` is given an `AlarmLimits`, which holds how long an alarm rings (10 minutes) and how early it can be skipped (4 hours). A debug build can pass in shorter ones, such as ringing for 30 seconds. The released app always uses the defaults.
+**Different values for testing.** `AlarmConfig` holds the values that can be tuned: how long an alarm rings (10 minutes), how early it can be skipped (4 hours), the default snooze interval, and the number and size of math problems. A debug build can pass in others, such as ringing for 30 seconds. The released app always uses the defaults.
 
 New tasks in `Taskfile.yml`: `build`, `test`, `test:device`, `lint` and `install`.
 

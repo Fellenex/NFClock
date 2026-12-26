@@ -1,5 +1,7 @@
 package io.github.fellenex.nfclock.domain
 
+import io.github.fellenex.nfclock.domain.data.AlarmSet
+import io.github.fellenex.nfclock.domain.data.Schedule
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
