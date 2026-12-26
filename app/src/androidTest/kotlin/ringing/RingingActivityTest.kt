@@ -2,6 +2,8 @@ package io.github.fellenex.nfclock.ringing
 
 import android.Manifest
 import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
@@ -37,6 +39,7 @@ class RingingActivityTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
+    private val notificationManager = context.getSystemService(NotificationManager::class.java)
 
     private val lockScreenWasDisabled = device.executeShellCommand("locksettings get-disabled").trim()
 
@@ -54,6 +57,7 @@ class RingingActivityTest {
 
     @After
     fun leaveThePhoneAsItWas() {
+        notificationManager.cancelAll()
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
         if (lockScreenWasDisabled == "true") device.executeShellCommand("locksettings set-disabled true")
@@ -61,18 +65,7 @@ class RingingActivityTest {
 
     @Test
     fun ringsOverTheLockScreenUntilStopped() {
-        val start = LocalTime.now().plusMinutes(1).truncatedTo(ChronoUnit.MINUTES)
-        val set = AlarmSet(
-            id = 0,
-            schedule = AlarmSchedule.Classic(start, 10),
-            silencing = SilencingStyle.ScreenTap,
-            soundIds = listOf(1),
-            name = "Wake up",
-        )
-        device.sleep()
-        runBlocking { assertNull(engine.create(set)) }
-
-        assertTrue("The screen did not open", device.wait(Until.hasObject(By.text("Wake up")), 75_000))
+        ringWhileAsleep()
         assertTrue(device.isScreenOn)
         assertTrue(context.getSystemService(KeyguardManager::class.java).isKeyguardLocked)
         assertTrue(isPlayingAlarm())
@@ -84,6 +77,34 @@ class RingingActivityTest {
         assertNull(runBlocking { engine.overview.first() }.activeSession)
         assertTrue("The sound did not stop", device.wait({ !isPlayingAlarm() }, 5_000))
     }
+
+    @Test
+    fun stopsAtTheTimeLimitAndSaysItWasMissed() {
+        ringWhileAsleep()
+
+        val limit = cleanup.container.config.alarm.ringFor.toMillis()
+        assertTrue("It did not stop", device.wait(Until.gone(By.text("Wake up")), limit + 10_000))
+        assertNull(runBlocking { engine.overview.first() }.activeSession)
+        assertTrue("The sound did not stop", device.wait({ !isPlayingAlarm() }, 5_000))
+        assertTrue("It did not say so", device.wait({ "Missed alarm: Wake up" in notificationTitles() }, 5_000))
+    }
+
+    private fun ringWhileAsleep() {
+        val start = LocalTime.now().plusMinutes(1).truncatedTo(ChronoUnit.MINUTES)
+        val set = AlarmSet(
+            id = 0,
+            schedule = AlarmSchedule.Classic(start, 10),
+            silencing = SilencingStyle.ScreenTap,
+            soundIds = listOf(1),
+            name = "Wake up",
+        )
+        device.sleep()
+        runBlocking { assertNull(engine.create(set)) }
+        assertTrue("The screen did not open", device.wait(Until.hasObject(By.text("Wake up")), 75_000))
+    }
+
+    private fun notificationTitles() = notificationManager.activeNotifications
+        .map { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
 
     private fun isPlayingAlarm() = context.getSystemService(AudioManager::class.java)
         .activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }

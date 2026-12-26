@@ -20,9 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 /** Creates the app's classes and connects them. */
-class AppContainer(context: Context) {
-    val config = DomainConfig()
-
+class AppContainer(context: Context, val config: DomainConfig) {
     /** For work that must finish even if the screen or receiver that started it is gone. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

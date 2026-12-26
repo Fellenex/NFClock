@@ -370,9 +370,9 @@ Google's [reference page](https://developer.android.com/reference/android/app/Al
 | Creating alarms on screen, and ringing over the lock screen | Automated tests on the emulator from `task emulator` |
 | Restarts, clock changes, and the app being killed while ringing | By hand on the emulator with `adb`, because each of them also stops or upsets the test itself |
 | Screens that use tags | Automated tests on the emulator, with stand-ins for `TagReader` and `TagWriter` |
-| Reading and writing real tags | By hand on real phones, because the emulator has no NFC |
+| Sound, vibration, phone calls, real tags, and changes made by manufacturers | By hand on real phones, from [this list](real-phone-tests.md), because the emulator cannot show them |
 
-**Different values for testing.** `DomainConfig` holds the values that can be tuned, in two parts. `AlarmConfig` has the times that `AlarmRules` works with, such as how long an alarm rings (10 minutes), how early it can be skipped (4 hours) and how often ringing is checked (1 minute). `PuzzleConfig` has the number of questions in a puzzle and how hard they are. A debug build can pass in others, such as ringing for 30 seconds. The released app always uses the defaults.
+**Different values for testing.** `DomainConfig` holds the values that can be tuned, in two parts. `AlarmConfig` has the times that `AlarmRules` works with, such as how long an alarm rings (10 minutes), how early it can be skipped (4 hours) and how often ringing is checked (1 minute). `PuzzleConfig` has the number of questions in a puzzle and how hard they are. Tests pass in others: the device tests run the app through `DeviceTestApplication`, where an alarm rings for 15 seconds. The app itself always uses the defaults.
 
 New tasks in `Taskfile.yml`: `build`, `test`, `test:explore`, `test:device`, `lint` and `install`.
 
