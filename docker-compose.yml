@@ -24,6 +24,9 @@ services:
     image: nfclock-android
     init: true
     command: adb nodaemon server
+    ports:
+      # The emulator's screen. Published here because the emulator uses this container's network.
+      - "127.0.0.1:6080:6080"
     volumes:
       - .:/workspace
       - android-home:/home/gradle/.android

@@ -50,6 +50,19 @@ ENV ANDROID_AVD_HOME=/opt/avd
 RUN mkdir -p "${ANDROID_AVD_HOME}" \
     && echo no | avdmanager create avd -n test -d pixel_6 -k "system-images;android-36;google_apis;x86_64"
 
+# Shows the emulator's screen in a web browser. After the emulator itself, so changes here do not download it again.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        novnc openbox tigervnc-standalone-server websockify \
+        libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxkbcommon-x11-0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && echo "hw.keyboard=yes" >> "${ANDROID_AVD_HOME}/test.avd/config.ini"
+
+# Hides a warning about running inside a virtual machine, which would otherwise cover the screen at every start.
+RUN mkdir -p "/root/.config/Android Open Source Project" \
+    && printf '[General]\nshowNestedWarning=false\n' > "/root/.config/Android Open Source Project/Emulator.conf"
+
 ENV PATH="${PATH}:${ANDROID_HOME}/emulator"
+COPY emulator.sh /usr/local/bin/
 # Runs as root because the group that owns /dev/kvm differs between hosts.
-CMD ["emulator", "-avd", "test", "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot", "-gpu", "swiftshader_indirect", "-memory", "3072", "-cores", "4"]
+CMD ["sh", "/usr/local/bin/emulator.sh"]
