@@ -76,6 +76,65 @@ You need Android 11 or later to connect this way, and the phone and computer mus
 
 Building the Docker image accepts the [Android SDK licence](https://developer.android.com/studio/terms) for you.
 
+## How the build works
+
+`task` starts Docker containers and runs [Gradle](https://gradle.org/) inside one of them. Gradle compiles the Kotlin code and packages it as an APK, the file that Android installs.
+
+```mermaid
+flowchart TB
+    task["Your computer: task install"]
+
+    subgraph android["android container: Gradle runs these steps"]
+        domain["domain/ (plain Kotlin)"]
+        app["app/ (Kotlin and Compose)"]
+        res["app/ manifest and resources"]
+        bytecode["Java bytecode"]
+        dex["DEX, the bytecode Android runs"]
+        apk["Signed debug APK"]
+
+        domain & app -->|Kotlin compiler| bytecode
+        bytecode -->|D8| dex
+        dex --> apk
+        res -->|AAPT2| apk
+    end
+
+    task -->|docker compose exec| android
+    apk --> adb["adb container"]
+    adb -->|Wi-Fi| phone["Your phone"]
+    adb --> emulator["emulator container"]
+```
+
+`task build` stops at the APK, which it writes to `app/build/outputs/apk/debug/`. `task install` also sends it to every connected phone and emulator.
+
+### The tools
+
+| Tool | What it does here | Set up in |
+|---|---|---|
+| Task | Gives the Docker and Gradle commands short names | [Taskfile.yml](Taskfile.yml) |
+| Docker Compose | Runs the containers and keeps their caches | [docker-compose.yml](docker-compose.yml) |
+| Docker image | Supplies Java 17 and the Android SDK | [Dockerfile](docker/android/Dockerfile) |
+| Gradle | Downloads libraries, and works out which steps to run and in what order | [settings.gradle.kts](settings.gradle.kts) and [build.gradle.kts](build.gradle.kts) |
+| Android Gradle Plugin | Teaches Gradle to build Android apps, including compiling their Kotlin | [app/build.gradle.kts](app/build.gradle.kts) |
+| Kotlin plugins | Compile `domain`, and add Compose support to `app` | Each module's `build.gradle.kts` |
+
+The versions of the plugins and libraries are in [libs.versions.toml](gradle/libs.versions.toml). The Gradle version is in [gradle-wrapper.properties](gradle/wrapper/gradle-wrapper.properties): the `gradlew` script downloads that version the first time it runs.
+
+### The two modules
+
+- **`domain`** holds the rules for when alarms ring. It is plain Kotlin and cannot use Android code, so its tests need no phone or emulator.
+- **`app`** is the Android app: its screens and everything else that uses Android. It depends on `domain`.
+
+### What is kept between builds
+
+- **Your code** is shared with the container, not copied into the image. You edit it on your computer as usual, and build output appears in each module's `build/` folder.
+- **Downloads and caches** are in the `gradle-home` Docker volume, so only the first build downloads everything.
+- **The debug signing key and phone pairing** are in the `android-home` volume.
+- **The `android` container** stays running, so later builds can reuse the Gradle process that is already started.
+
+`task down` stops the containers but keeps both volumes.
+
+GitHub runs the [same Gradle build](.github/workflows/checks.yml) on every pull request, but directly on its own machine, without these containers.
+
 ## Roadmap
 
 Each step is one pull request that leaves the app working.
