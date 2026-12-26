@@ -4,6 +4,13 @@ How NFClock is built, and why. [technical-design.md](technical-design.md) has th
 
 IDs never change. A new decision takes the next free number, whichever table it is in.
 
+## Contents
+
+- [Layers](#layers)
+- [Scheduling](#scheduling)
+- [Names](#names)
+- [Technology](#technology)
+
 ## Layers
 
 | ID | Decision | Why |

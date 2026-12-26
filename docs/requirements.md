@@ -1,5 +1,21 @@
 # Requirements
 
+## Contents
+
+- [Purpose](#purpose)
+- [Terms](#terms)
+- [How to read the tables](#how-to-read-the-tables)
+- [Alarm sets](#alarm-sets)
+- [Ringing](#ringing)
+- [Silencing](#silencing)
+- [NFC tags](#nfc-tags)
+- [Screens](#screens)
+- [Reliability](#reliability)
+- [Technical constraints](#technical-constraints)
+- [Platform findings](#platform-findings)
+  - [Reading tags on a locked phone](#reading-tags-on-a-locked-phone)
+- [Out of scope for the first release](#out-of-scope-for-the-first-release)
+
 ## Purpose
 
 NFClock is an Android alarm clock for heavy sleepers. The poster names two reasons they sleep through alarms:
@@ -31,7 +47,7 @@ NFClock answers the first with an NFC tag placed far from the bed, and the secon
 
 **Source** says where each requirement comes from:
 
-- **P1** to **P4**: the poster's phase 1 to 4 text or images
+- **P1** to **P4**: the [2015 poster's](https://github.com/Fellenex/NFClock/blob/6e52bf142edcc08bb4bb26f9e734225a1a597bd9/Poster325.pdf) phase 1 to 4 text or images
 - **D1** to **D33**: a decision in [product-decisions.md](product-decisions.md)
 - **Derived**: not in the poster, but another requirement fails without it
 

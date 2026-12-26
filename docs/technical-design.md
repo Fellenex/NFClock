@@ -2,6 +2,32 @@
 
 How NFClock will be built to meet the [requirements](requirements.md). It uses the terms and rules from the [domain model](domain-model.md).
 
+## Contents
+
+- [Approach](#approach)
+- [Structure](#structure)
+  - [What the engine needs from Android](#what-the-engine-needs-from-android)
+  - [How screens stay up to date](#how-screens-stay-up-to-date)
+  - [Reading and writing tags](#reading-and-writing-tags)
+  - [Decisions kept out of Android classes](#decisions-kept-out-of-android-classes)
+- [Technology](#technology)
+- [Data](#data)
+- [Scheduling](#scheduling)
+  - [The reconcile function](#the-reconcile-function)
+  - [Requests from the user](#requests-from-the-user)
+  - [Alarm times](#alarm-times)
+  - [Clock and time zone changes](#clock-and-time-zone-changes)
+  - [Android alarms](#android-alarms)
+  - [Saving changes](#saving-changes)
+- [Ringing](#ringing)
+  - [Silencing](#silencing)
+- [NFC tags](#nfc-tags)
+- [Screens](#screens)
+- [Permissions](#permissions)
+- [Testing](#testing)
+- [Risks](#risks)
+- [Build order](#build-order)
+
 ## Approach
 
 Three ideas shape everything else:

@@ -1,6 +1,6 @@
 # NFClock documentation
 
-Requirements for rebuilding NFClock in Kotlin, based on the 2015 [project poster](../Poster325.pdf).
+Requirements for rebuilding NFClock in Kotlin, based on the 2015 [project poster](https://github.com/Fellenex/NFClock/blob/6e52bf142edcc08bb4bb26f9e734225a1a597bd9/Poster325.pdf), which is kept in the git history.
 
 | Document | Contents |
 |---|---|
@@ -13,8 +13,4 @@ Requirements for rebuilding NFClock in Kotlin, based on the 2015 [project poster
 
 When the sources disagree, [product-decisions.md](product-decisions.md) wins, then later poster phases over earlier ones. The Java code is never the deciding source.
 
-## Building
-
-The Android tools run in Docker, so the computer only needs Docker Desktop and [Task](https://taskfile.dev). Run `task` to list the commands. To see the app without a phone, run `task emulator` and then `task install`, and open [the emulator's screen](http://localhost:6080/vnc.html?autoconnect=true&resize=scale) in a browser. Only this computer can reach it. The emulator has no sound and cannot read NFC tags, and `task down` resets it. The first run downloads the Android SDK and accepts [its licence](https://developer.android.com/studio/terms).
-
-**Status:** requirements settled 2026-12-24. Technical design merged 2026-12-25. Building has started, following the [build order](technical-design.md#build-order).
+To run the app or see what is planned, start with the [main README](../README.md).

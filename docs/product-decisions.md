@@ -4,6 +4,13 @@ The poster's text and its four generations of mockups disagree in places and lea
 
 Confirmed by the project owner on 2026-12-24, except D31 to D33, which were confirmed on 2026-12-25.
 
+## Contents
+
+- [Alarm sets and scheduling](#alarm-sets-and-scheduling)
+- [Ringing and silencing](#ringing-and-silencing)
+- [NFC tags and release](#nfc-tags-and-release)
+- [Consequences worth knowing](#consequences-worth-knowing)
+
 ## Alarm sets and scheduling
 
 | ID | Question | What the sources say | Decision |
