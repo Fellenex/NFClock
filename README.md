@@ -68,6 +68,7 @@ You need Android 11 or later to connect this way, and the phone and computer mus
 |---|---|
 | `task` | Lists every command |
 | `task test` | Runs the unit tests |
+| `task test:explore` | Runs random timelines, to look for problems the unit tests miss |
 | `task test:device` | Runs the device tests on every connected phone and emulator |
 | `task lint` | Checks for common Android problems |
 | `task build` | Builds the app without installing it |

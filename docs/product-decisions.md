@@ -41,7 +41,7 @@ Confirmed by the project owner on 2026-12-24, except D31 to D33, which were conf
 | D16 | What exactly is the emergency stop? | Not covered. | Hold a button for 30 seconds, then type a displayed sentence. The alarm keeps ringing throughout. |
 | D33 | What if someone cannot hold a button? | Not covered. | With an accessibility tool on, one press starts the 30 seconds and another cancels it. The sentence is still needed. |
 | D17 | How hard is the math puzzle? | Not covered. | Each alarm set has an easy, medium or hard setting. |
-| D25 | What are the difficulty levels? | Not covered. | Always three problems. Easy: single-digit sums. Medium: two-digit sums. Hard: multiplication. New sets start on Medium. |
+| D25 | What are the difficulty levels? | Not covered. | Always three questions. Easy: single-digit sums. Medium: two-digit sums. Hard: multiplication. New sets start on Medium. |
 | D30 | What works while the phone is locked? | Not covered. | Everything except the NFC tap, which Android only allows once the phone is unlocked. |
 | D21 | Where do sounds come from? | Mockups name commercial songs. | The phone's alarm sounds and the user's own audio files. One bundled sound is the backup. |
 | D22 | Can the user turn the volume down while an alarm rings? | Not covered. | Yes. The volume buttons work as normal. |
