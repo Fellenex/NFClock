@@ -21,7 +21,7 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 ## Files
 
 - Give each top-level type its own file, enums included. Kotlin allows several in one file, but we don't do that.
-- Types nested in another stay with their parent, such as `AlarmSession.State` or the kinds of a sealed interface. If a second class has one as a property, move it to its own file: `PuzzleOperator` is in both `PuzzleQuestion` and `PuzzleConfig`.
+- Types nested in another stay with their parent, such as `AlarmSession.State` or the kinds of a sealed interface. If a second class has one as a property, move it to its own file: `PuzzleOperator` is in both `PuzzleQuestion` and `PuzzleQuestionType`. Do the same if it has rules of its own, as `PuzzleQuestionType` does.
 - Names say what a class is about without needing its package, such as `AlarmSession` instead of `Session`.
 - Group source files by subject, such as `alarms`, `mathPuzzles` and `clock`. Plain data types go in the subject's `data` subfolder, unless the subject has nothing else.
 - Give every class a short doc comment that says what it is for.
@@ -31,8 +31,10 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 
 ## Tests
 
-- Source classes and test classes match one to one, by name and folder: `alarms/AlarmRules.kt` has `alarms/AlarmRulesTest.kt`. A test goes with the class whose behaviour it checks. Data classes with no functions of their own, such as `AlarmStart`, need no test.
-- An enum's test lists its values, using `entries`, so that they cannot change by accident. A nested enum is tested with its parent.
+- Source classes and test classes match one to one, by name and folder: `alarms/AlarmRules.kt` has `alarms/AlarmRulesTest.kt`. A test goes with the class whose behaviour it checks.
+- A data class's test creates one object by position and one by name, with a different value for each property, and compares them. Without it, reordering two properties of the same type would silently swap their values.
+- An enum's test lists its values, using `entries`, so that they cannot change by accident. A sealed interface's test lists its kinds.
+- Nested types are tested with their parent.
 - A test file holds only its test class. Any other class goes in its own file in `_support`, even if one test uses it.
 - Test helpers go in a `_support` subfolder of the tests. Otherwise it is unclear why their names don't end in `Test` and why they match no source file.
 - Functions that build test data go in `_support/<What>Provider.kt`, such as `AlarmSetProvider.kt`.

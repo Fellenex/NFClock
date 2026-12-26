@@ -5,10 +5,40 @@ import io.github.fellenex.nfclock.domain._support.marathon
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments.argumentSet
 import org.junit.jupiter.params.provider.MethodSource
+import java.time.LocalTime
+import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** How many alarms a schedule has, and how far apart they are. */
 class AlarmScheduleTest {
+    @Test
+    fun `the Classic constructor takes its values in the expected order`() {
+        val byName = AlarmSchedule.Classic(
+            start = LocalTime.of(7, 0),
+            intervalMinutes = 10,
+        )
+        val byPosition = AlarmSchedule.Classic(
+            LocalTime.of(7, 0),
+            10,
+        )
+        assertEquals(byName, byPosition)
+    }
+
+    @Test
+    fun `the Marathon constructor takes its values in the expected order`() {
+        val byName = AlarmSchedule.Marathon(
+            start = LocalTime.of(8, 0),
+            end = LocalTime.of(9, 0),
+            intervalMinutes = 15,
+        )
+        val byPosition = AlarmSchedule.Marathon(
+            LocalTime.of(8, 0),
+            LocalTime.of(9, 0),
+            15,
+        )
+        assertEquals(byName, byPosition)
+    }
+
     @ParameterizedTest
     @MethodSource("alarmTimes")
     fun `alarm times from the domain model`(schedule: AlarmSchedule, expected: List<String>) {

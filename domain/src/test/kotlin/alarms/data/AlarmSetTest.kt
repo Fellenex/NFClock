@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset.UTC
 import kotlin.test.Test
@@ -17,6 +18,33 @@ import kotlin.test.assertEquals
 /** When an alarm set starts, which sound it plays and what is wrong with it. */
 class AlarmSetTest {
     private val weekly = classic(1, "07:00", days = setOf(WEDNESDAY))
+
+    @Test
+    fun `the constructor takes its values in the expected order`() {
+        val byName = AlarmSet(
+            id = 1,
+            schedule = AlarmSchedule.Classic(LocalTime.of(7, 0), 10),
+            silencing = SilencingStyle.ScreenTap,
+            soundIds = listOf(2),
+            name = "Work",
+            days = setOf(WEDNESDAY),
+            vibrate = true,
+            enabled = false,
+            activeFrom = Instant.parse("2027-03-03T07:00:00Z"),
+        )
+        val byPosition = AlarmSet(
+            1,
+            AlarmSchedule.Classic(LocalTime.of(7, 0), 10),
+            SilencingStyle.ScreenTap,
+            listOf(2),
+            "Work",
+            setOf(WEDNESDAY),
+            true,
+            false,
+            Instant.parse("2027-03-03T07:00:00Z"),
+        )
+        assertEquals(byName, byPosition)
+    }
 
     @ParameterizedTest
     @MethodSource("daylightSavingStarts")
