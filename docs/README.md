@@ -14,6 +14,6 @@ When the sources disagree, [decisions.md](decisions.md) wins, then later poster 
 
 ## Building
 
-The Android tools run in Docker, so the computer only needs Docker Desktop and [Task](https://taskfile.dev). Run `task` to list the commands. To see the app without a phone, run `task emulator` and then `task install`. The first run downloads the Android SDK and accepts [its licence](https://developer.android.com/studio/terms).
+The Android tools run in Docker, so the computer only needs Docker Desktop and [Task](https://taskfile.dev). Run `task` to list the commands. To see the app without a phone, run `task emulator` and then `task install`, and open [the emulator's screen](http://localhost:6080/vnc.html?autoconnect=true&resize=scale) in a browser. Only this computer can reach it. The emulator has no sound and cannot read NFC tags, and `task down` resets it. The first run downloads the Android SDK and accepts [its licence](https://developer.android.com/studio/terms).
 
 **Status:** requirements settled 2026-12-24. Technical design merged 2026-12-25. Building has started, following the [build order](technical-design.md#build-order).

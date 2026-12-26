@@ -44,9 +44,12 @@ tasks:
     cmd: docker compose exec adb adb devices -l
 
   emulator:
-    desc: Start an Android 16 emulator without a window (10 GB image, needs KVM, cannot read NFC tags)
+    desc: Start an Android 16 emulator and show its screen in a web browser (10 GB image, needs KVM, cannot read NFC tags)
     deps: [startup]
-    cmd: docker compose --profile emulator up -d --wait emulator
+    cmds:
+      - docker compose --profile emulator up -d --wait emulator
+      - cmd: echo "Open http://localhost:6080/vnc.html?autoconnect=true&resize=scale"
+        silent: true
 
   build:
     desc: Build the app's debug APK
