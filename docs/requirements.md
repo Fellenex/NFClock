@@ -32,7 +32,7 @@ NFClock answers the first with an NFC tag placed far from the bed, and the secon
 **Source** says where each requirement comes from:
 
 - **P1** to **P4**: the poster's phase 1 to 4 text or images
-- **D1** to **D31**: a decision in [decisions.md](decisions.md)
+- **D1** to **D33**: a decision in [decisions.md](decisions.md)
 - **Derived**: not in the poster, but another requirement fails without it
 
 Every requirement here is needed for the first release *(D27)*.
@@ -91,6 +91,7 @@ Every requirement here is needed for the first release *(D27)*.
 | SIL-12 | If the phone is locked when an NFC alarm rings, the ringing screen asks the user to unlock it and then tap the tag. The alarm keeps ringing until the tag is read. Unlocking alone does not silence it. | Derived |
 | SIL-13 | Snooze, screen tap, the math puzzle and the emergency stop all work without unlocking the phone. | D30 |
 | SIL-14 | While an alarm set is ringing or snoozed, the app refuses to save or turn on another set that would take over from it. | Derived |
+| SIL-15 | With an accessibility tool on, the emergency stop also accepts one press to start its 30 seconds and another to cancel. | D33 |
 
 SIL-8 closes an easy way around the tag: opening the home screen and switching the alarm off.
 
@@ -104,7 +105,8 @@ SIL-8 closes an easy way around the tag: opening the home screen and switching t
 | TAG-4 | The user can register a tag while creating an alarm set. | Derived |
 | TAG-5 | The app refuses a tag it cannot write to, and says why. | D18 |
 | TAG-6 | On a phone without NFC, the app installs and works, with NFC tap unavailable. | D19 |
-| TAG-7 | The app asks before overwriting a tag that already holds something. | Derived |
+| TAG-7 | The app asks before overwriting a tag that holds anything other than an NFClock code. | Derived |
+| TAG-8 | If a tag already has an NFClock code, the app uses that code and does not rewrite the tag. | D32 |
 
 ## Screens
 
