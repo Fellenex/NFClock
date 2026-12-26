@@ -38,6 +38,9 @@ class Phone(time: String, zone: String = "UTC", val rules: AlarmRules = AlarmRul
     var lastRefusal: AlarmRefusal? = null
         private set
 
+    /** Sessions that the user got a "missed alarm" notification for. */
+    val notifiedAsMissed = mutableListOf<AlarmSession>()
+
     /** Called after every run of the rules. */
     var afterUpdate: () -> Unit = {}
 
@@ -109,6 +112,7 @@ class Phone(time: String, zone: String = "UTC", val rules: AlarmRules = AlarmRul
         val before = state
         state = update.state
         lastRefusal = update.refusal
+        notifiedAsMissed += update.missed
         describe(before, update).forEach { log += "${now.atZone(zone).format(logTime)} $it" }
         if (state.sessions.count { it.isActive } > 1) error("More than one active session: ${state.sessions}")
         afterUpdate()

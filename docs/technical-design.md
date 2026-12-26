@@ -57,7 +57,8 @@ To change the diagram, open `docs/structure.drawio.svg` in [draw.io](https://app
 
 | Part | Job |
 |---|---|
-| `AlarmRules` | Pure functions: alarm times, next occurrence, session changes, overlaps, validation, puzzles |
+| `AlarmRules` | Pure functions: when a set next rings, session changes and overlaps. Each `AlarmSet` works out its own start times and says what is wrong with it. |
+| `MathPuzzle` | Checks each answer and gives the next question. Screens use it directly, so it is not in the diagram. |
 | `AlarmEngine` | Runs the rules and has the result carried out. Screens and receivers go through it to read or change alarm sets and sessions. Handles one request at a time. |
 | `AlarmReceiver` | Runs when an alarm that we set is due. Keeps the phone awake and calls the engine, so that ringing can start. |
 | `SystemEventReceiver` | Runs when Android announces a restart, an app update, a clock or time zone change, or that exact alarms are now allowed. Tells the engine to check again, and whether the clock was changed. |

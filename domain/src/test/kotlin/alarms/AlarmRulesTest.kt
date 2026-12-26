@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.Arguments.argumentSet
 import org.junit.jupiter.params.provider.MethodSource
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.TUESDAY
 import java.time.DayOfWeek.WEDNESDAY
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,6 +79,15 @@ class AlarmRulesTest {
     }
 
     @Test
+    fun `reaching the time limit leaves one missed alarm notification`() {
+        phone.save(set)
+        phone.runUntil("03-03 07:09")
+        assertEquals(emptyList(), phone.notifiedAsMissed)
+        phone.runUntil("03-03 12:00")
+        assertEquals(State.MISSED, phone.notifiedAsMissed.single().state)
+    }
+
+    @Test
     fun `a snoozed alarm can be silenced`() {
         phone.save(set)
         phone.runUntil("03-03 07:01")
@@ -85,6 +95,18 @@ class AlarmRulesTest {
         phone.silence()
         phone.runUntil("03-03 12:00")
         phone.assertLog("03-03 07:00 A rings", "03-03 07:01 A snoozed", "03-03 07:01 A silenced")
+    }
+
+    @Test
+    fun `a snoozed alarm cannot be snoozed again until it rings`() {
+        phone.save(set)
+        phone.runUntil("03-03 07:01")
+        phone.snooze()
+        phone.runUntil("03-03 07:05")
+        phone.snooze()
+        assertEquals(AlarmRefusal.NOT_ALLOWED, phone.lastRefusal)
+        phone.runUntil("03-03 07:11")
+        phone.assertLog("03-03 07:00 A rings", "03-03 07:01 A snoozed", "03-03 07:11 A rings alarm 2")
     }
 
     @Test
@@ -117,6 +139,52 @@ class AlarmRulesTest {
             "03-03 07:12 A emergency_stopped",
             "03-03 09:00 B rings",
         )
+    }
+
+    @Test
+    fun `an emergency stop only ends that day`() {
+        phone.save(classic(1, "07:00", silencing = nfc))
+        phone.runUntil("03-03 07:01")
+        phone.emergencyStop()
+        phone.runUntil("03-04 07:00")
+        phone.assertLog("03-03 07:00 A rings", "03-03 07:01 A emergency_stopped", "03-04 07:00 A rings")
+    }
+
+    @Test
+    fun `losing an overlap only ends that day`() {
+        phone.save(marathon(1, "07:00", "08:00", every = 60, days = setOf(WEDNESDAY)))
+        phone.save(classic(2, "07:30"))
+        phone.runUntil("03-04 07:30")
+        phone.assertLog(
+            "03-03 07:00 A rings",
+            "03-03 08:00 A rings alarm 2",
+            "03-03 08:10 A missed",
+            "03-04 07:30 B rings",
+        )
+    }
+
+    @Test
+    fun `a set that runs past midnight belongs to the day it starts`() {
+        phone.save(marathon(1, "23:50", "00:10", every = 10, days = setOf(TUESDAY)))
+        phone.runUntil("03-03 00:05")
+        phone.silence()
+        phone.runUntil("03-09 23:50")
+        phone.assertLog(
+            "03-02 23:50 A rings",
+            "03-03 00:00 A rings alarm 2",
+            "03-03 00:05 A silenced",
+            "03-09 23:50 A rings",
+        )
+    }
+
+    @Test
+    fun `an overlap with a snoozed alarm counts its next ring`() {
+        phone.save(set)
+        phone.save(classic(2, "07:11"))
+        phone.runUntil("03-03 07:02")
+        phone.snooze()
+        phone.runUntil("03-03 07:13")
+        phone.assertLog("03-03 07:00 A rings", "03-03 07:02 A snoozed", "03-03 07:12 A rings alarm 2")
     }
 
     @Test
@@ -236,6 +304,16 @@ class AlarmRulesTest {
     }
 
     @Test
+    fun `changing the days undoes a skip`() {
+        phone.save(set)
+        phone.runUntil("03-03 06:00")
+        phone.skip(set, phone.instant("03-03 07:00"))
+        phone.save(set.copy(days = setOf(WEDNESDAY)))
+        phone.runUntil("03-03 07:00")
+        phone.assertLog("03-03 07:00 A rings")
+    }
+
+    @Test
     fun `a set that is off does not ring`() {
         phone.save(set.copy(enabled = false))
         assertNull(phone.rules.nextRing(phone.state, phone.clock))
@@ -321,6 +399,15 @@ class AlarmRulesTest {
         assertEquals(AlarmRefusal.SESSION_NOT_CURRENT, phone.lastRefusal)
         phone.runUntil("03-04 08:00")
         phone.assertLog("03-03 08:00 A rings", "03-03 08:10 A missed", "03-04 08:00 A rings")
+    }
+
+    @Test
+    fun `skipping a deleted set is refused`() {
+        phone.save(set)
+        phone.runUntil("03-03 06:00")
+        phone.delete(set)
+        phone.skip(set, phone.instant("03-03 07:00"))
+        assertEquals(AlarmRefusal.UNKNOWN_SET, phone.lastRefusal)
     }
 
     // Restarts
@@ -550,6 +637,16 @@ class AlarmRulesTest {
         phone.turnOn(clockSays = "01-05 00:00", startUp = 30.seconds)
         phone.runFor(20.minutes)
         phone.assertLog("03-03 07:00 A rings", "01-05 00:09 A missed")
+    }
+
+    @Test
+    fun `an alarm missed on an untrusted clock leaves one notification`() {
+        phone.save(set)
+        phone.runUntil("03-03 07:01")
+        phone.turnOff()
+        phone.turnOn(clockSays = "01-05 00:00")
+        phone.runFor(20.minutes)
+        assertEquals(State.MISSED, phone.notifiedAsMissed.single().state)
     }
 
     @Test
