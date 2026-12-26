@@ -58,7 +58,8 @@ data class PhoneClock(
     val offset: Duration get() = Duration.between(Instant.EPOCH, now) - sinceBoot
 }
 
-data class LastSync(
+/** The clock when the rules last ran, unless it was wrong after a restart. */
+data class LastTrustedClock(
     val time: Instant,
     val clockOffset: Duration,
     val bootCount: Int,
@@ -69,7 +70,7 @@ data class LastSync(
 data class AlarmState(
     val sets: List<AlarmSet> = emptyList(),
     val sessions: List<Session> = emptyList(),
-    val lastSync: LastSync? = null,
+    val lastTrustedClock: LastTrustedClock? = null,
 ) {
     val activeSession: Session? get() = sessions.find { it.isActive }
 

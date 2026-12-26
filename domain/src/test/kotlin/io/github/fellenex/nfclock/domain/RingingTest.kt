@@ -213,13 +213,13 @@ class RingingTest {
     }
 
     @Test
-    fun `syncing again changes nothing`() {
+    fun `catching up again changes nothing`() {
         val phone = Phone("03-02 21:00")
         phone.save(classic(1, "07:00"))
         phone.runUntil("03-03 07:01")
         val before = phone.state
-        phone.sync()
-        phone.sync()
+        phone.catchUp()
+        phone.catchUp()
         assertEquals(before, phone.state)
     }
 

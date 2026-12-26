@@ -36,10 +36,10 @@ class RandomTimelineTest {
             if (phone.isOn) {
                 timeOn += step
                 useNormally(phone, random)
-                phone.sync()
+                phone.catchUp()
                 val before = phone.state
-                phone.sync()
-                assertEquals(before, phone.state, "A second sync changed something")
+                phone.catchUp()
+                assertEquals(before, phone.state, "Catching up twice changed something")
 
                 val ringing = phone.active?.takeIf { it.state == State.RINGING }
                 val longest = ringing?.let { phone.state.set(it.alarmSetId)!!.schedule.window } ?: Duration.ZERO

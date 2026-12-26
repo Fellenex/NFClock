@@ -4,7 +4,7 @@ import io.github.fellenex.nfclock.domain.Session.State
 import java.time.Duration
 import java.time.Instant
 
-/** The new state after a sync or a request, which the caller must save and act on even if the request was refused. */
+/** The new state after catching up or a request, which the caller must save and act on even if the request was refused. */
 data class Update(
     val state: AlarmState,
     /** Sessions that need a "missed alarm" notification. */
@@ -52,11 +52,11 @@ object AlarmRules {
      *
      * @param clockWasSet true when Android has just reported that the clock was changed
      */
-    fun sync(state: AlarmState, clock: PhoneClock, clockWasSet: Boolean = false): Update {
-        val last = state.lastSync
+    fun catchUp(state: AlarmState, clock: PhoneClock, clockWasSet: Boolean = false): Update {
+        val last = state.lastTrustedClock
         val restarted = last != null && last.bootCount != clock.bootCount
         val movedBackInRestart = restarted && clock.now < last.time
-        if (movedBackInRestart && !clockWasSet) return syncWithUntrustedClock(state, clock)
+        if (movedBackInRestart && !clockWasSet) return catchUpWithUntrustedClock(state, clock)
 
         val clockChange = if (last == null || restarted) Duration.ZERO else clockChange(last.clockOffset, clock)
         val changed = !clockChange.isZero || (last != null && last.zone != clock.zone)
@@ -85,15 +85,15 @@ object AlarmRules {
                 sessions = sessions.withDue(state, set, start, clock)
             }
         }
-        val lastSync = LastSync(clock.now, clock.offset, clock.bootCount, clock.zone)
-        return Update(state.copy(sessions = sessions, lastSync = lastSync), missed)
+        val lastTrustedClock = LastTrustedClock(clock.now, clock.offset, clock.bootCount, clock.zone)
+        return Update(state.copy(sessions = sessions, lastTrustedClock = lastTrustedClock), missed)
     }
 
     /**
-     * For a phone that restarted with its clock behind the last sync, usually because the battery died.
+     * For a phone that restarted with its clock behind the last one trusted, usually because the battery died.
      * Alarms still ring, but nothing is decided that a corrected clock could prove wrong.
      */
-    private fun syncWithUntrustedClock(state: AlarmState, clock: PhoneClock): Update {
+    private fun catchUpWithUntrustedClock(state: AlarmState, clock: PhoneClock): Update {
         val missed = mutableListOf<Session>()
         var sessions = state.sessions.map { session ->
             when {
@@ -141,13 +141,13 @@ object AlarmRules {
 
     /** Skips the next run of a set. [start] is the start time the user was shown. */
     fun skip(state: AlarmState, clock: PhoneClock, alarmSetId: Long, start: Instant): Update {
-        val synced = sync(state, clock)
-        val set = synced.state.set(alarmSetId) ?: return synced.copy(refusal = Refusal.UNKNOWN_SET)
-        val next = nextStartOf(synced.state, set, clock)
-        if (next?.at != start) return synced.copy(refusal = Refusal.SESSION_NOT_CURRENT)
-        if (!canSkip(start, clock)) return synced.copy(refusal = Refusal.NOT_ALLOWED)
+        val caughtUp = catchUp(state, clock)
+        val set = caughtUp.state.set(alarmSetId) ?: return caughtUp.copy(refusal = Refusal.UNKNOWN_SET)
+        val next = nextStartOf(caughtUp.state, set, clock)
+        if (next?.at != start) return caughtUp.copy(refusal = Refusal.SESSION_NOT_CURRENT)
+        if (!canSkip(start, clock)) return caughtUp.copy(refusal = Refusal.NOT_ALLOWED)
         val skipped = set.unrungSession(next, State.SKIPPED, clock)
-        return synced.copy(state = synced.state.copy(sessions = synced.state.sessions + skipped))
+        return caughtUp.copy(state = caughtUp.state.copy(sessions = caughtUp.state.sessions + skipped))
     }
 
     fun canSkip(start: Instant, clock: PhoneClock): Boolean =
@@ -159,34 +159,34 @@ object AlarmRules {
      * A new set needs an id higher than any before it.
      */
     fun save(state: AlarmState, clock: PhoneClock, set: AlarmSet): Update {
-        val synced = sync(state, clock)
-        val active = synced.state.activeSession
+        val caughtUp = catchUp(state, clock)
+        val active = caughtUp.state.activeSession
         val refusal = when {
             set.problems().isNotEmpty() -> Refusal.INVALID_SET
             active?.alarmSetId == set.id -> Refusal.SET_IS_ACTIVE
-            active != null && set.wouldTakeOver(active, synced.state, clock) -> Refusal.WOULD_TAKE_OVER
+            active != null && set.wouldTakeOver(active, caughtUp.state, clock) -> Refusal.WOULD_TAKE_OVER
             else -> null
         }
-        if (refusal != null) return synced.copy(refusal = refusal)
+        if (refusal != null) return caughtUp.copy(refusal = refusal)
 
-        val old = synced.state.set(set.id)
+        val old = caughtUp.state.set(set.id)
         val startsAfresh = old == null || old.schedule != set.schedule || old.days != set.days ||
             (set.enabled && !old.enabled)
         val saved = set.copy(activeFrom = if (startsAfresh) clock.now else old.activeFrom)
-        val changed = synced.state.copy(
-            sets = if (old == null) synced.state.sets + saved else synced.state.sets.map { if (it.id == set.id) saved else it },
-            sessions = synced.state.sessions.filterNot { startsAfresh && it.alarmSetId == set.id },
+        val changed = caughtUp.state.copy(
+            sets = if (old == null) caughtUp.state.sets + saved else caughtUp.state.sets.map { if (it.id == set.id) saved else it },
+            sessions = caughtUp.state.sessions.filterNot { startsAfresh && it.alarmSetId == set.id },
         )
-        return synced.followedBy(sync(changed, clock))
+        return caughtUp.followedBy(catchUp(changed, clock))
     }
 
     fun delete(state: AlarmState, clock: PhoneClock, alarmSetId: Long): Update {
-        val synced = sync(state, clock)
-        if (synced.state.activeSession?.alarmSetId == alarmSetId) return synced.copy(refusal = Refusal.SET_IS_ACTIVE)
-        return synced.copy(
-            state = synced.state.copy(
-                sets = synced.state.sets.filterNot { it.id == alarmSetId },
-                sessions = synced.state.sessions.filterNot { it.alarmSetId == alarmSetId },
+        val caughtUp = catchUp(state, clock)
+        if (caughtUp.state.activeSession?.alarmSetId == alarmSetId) return caughtUp.copy(refusal = Refusal.SET_IS_ACTIVE)
+        return caughtUp.copy(
+            state = caughtUp.state.copy(
+                sets = caughtUp.state.sets.filterNot { it.id == alarmSetId },
+                sessions = caughtUp.state.sessions.filterNot { it.alarmSetId == alarmSetId },
             ),
         )
     }
@@ -194,7 +194,7 @@ object AlarmRules {
     /** When a set will next start, leaving out a run that was skipped. Null if it is off. */
     fun nextStart(state: AlarmState, set: AlarmSet, clock: PhoneClock): Instant? = nextStartOf(state, set, clock)?.at
 
-    /** When [sync] must next run for something to start ringing. Expects a state that has just been synced. */
+    /** When [catchUp] must next run for something to start ringing. Expects a state that has just caught up. */
     fun nextRing(state: AlarmState, clock: PhoneClock): Instant? {
         val session = state.activeSession?.takeUnless { it.isWaitingForClock(state, clock) }
         val nextInSession = session?.let {
@@ -208,7 +208,7 @@ object AlarmRules {
         return (state.sets.map { nextStart(state, it, clock) } + nextInSession).filterNotNull().minOrNull()
     }
 
-    /** While ringing, when [sync] must next run to bring ringing back after a crash, or to end it. */
+    /** While ringing, when [catchUp] must next run to bring ringing back after a crash, or to end it. */
     fun nextCheck(state: AlarmState, clock: PhoneClock): Instant? {
         val session = state.activeSession?.takeIf { it.state == State.RINGING } ?: return null
         val limit = when {
@@ -224,13 +224,13 @@ object AlarmRules {
         key: Session.Key,
         change: (Session) -> Session?,
     ): Update {
-        val synced = sync(state, clock)
-        val current = synced.state.activeSession
-        if (current?.key != key) return synced.copy(refusal = Refusal.SESSION_NOT_CURRENT)
-        val changed = change(current) ?: return synced.copy(refusal = Refusal.NOT_ALLOWED)
-        val sessions = synced.state.sessions.map { if (it === current) changed else it }
+        val caughtUp = catchUp(state, clock)
+        val current = caughtUp.state.activeSession
+        if (current?.key != key) return caughtUp.copy(refusal = Refusal.SESSION_NOT_CURRENT)
+        val changed = change(current) ?: return caughtUp.copy(refusal = Refusal.NOT_ALLOWED)
+        val sessions = caughtUp.state.sessions.map { if (it === current) changed else it }
         // Another set may have been waiting behind the one that ended.
-        return synced.followedBy(sync(synced.state.copy(sessions = sessions), clock))
+        return caughtUp.followedBy(catchUp(caughtUp.state.copy(sessions = sessions), clock))
     }
 
     private fun Update.followedBy(next: Update) = next.copy(missed = missed + next.missed)
@@ -335,7 +335,7 @@ object AlarmRules {
         val trusted = state.isClockTrusted(clock)
         return set.startsFrom(clock.now, clock.zone).firstOrNull { start ->
             start.at > clock.now && state.sessions.none {
-                // Matches what syncWithUntrustedClock will decide when the start comes.
+                // Matches what catchUpWithUntrustedClock will decide when the start comes.
                 it.isSameRunAs(set, start) && (trusted || it.isActive || it.endedAt!! <= start.at)
             }
         }
@@ -353,6 +353,6 @@ object AlarmRules {
     private fun Session.isWaitingForClock(state: AlarmState, clock: PhoneClock) =
         bootCount != clock.bootCount && !state.isClockTrusted(clock)
 
-    /** Only a sync with a trusted clock updates [AlarmState.lastSync]. Expects a state that has just been synced. */
-    private fun AlarmState.isClockTrusted(clock: PhoneClock) = lastSync?.bootCount == clock.bootCount
+    /** Only catching up on a trusted clock updates [AlarmState.lastTrustedClock]. Expects a state that has just caught up. */
+    private fun AlarmState.isClockTrusted(clock: PhoneClock) = lastTrustedClock?.bootCount == clock.bootCount
 }

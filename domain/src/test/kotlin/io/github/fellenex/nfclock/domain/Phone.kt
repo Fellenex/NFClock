@@ -48,7 +48,7 @@ class Phone(time: String, zone: String = "UTC") {
     fun silence(session: Session = active!!) = apply(AlarmRules.silence(state, clock, session.key))
     fun emergencyStop(session: Session = active!!) = apply(AlarmRules.emergencyStop(state, clock, session.key))
     fun snooze(session: Session = active!!) = apply(AlarmRules.snooze(state, clock, session.key))
-    fun sync(clockWasSet: Boolean = false) = apply(AlarmRules.sync(state, clock, clockWasSet))
+    fun catchUp(clockWasSet: Boolean = false) = apply(AlarmRules.catchUp(state, clock, clockWasSet))
 
     fun runUntil(time: String) = runFor(Duration.between(now, instant(time)))
 
@@ -61,7 +61,7 @@ class Phone(time: String, zone: String = "UTC") {
             val wakeSinceBoot = sinceBoot + Duration.between(now, wake)
             if (wakeSinceBoot > end) break
             sinceBoot = wakeSinceBoot
-            sync()
+            catchUp()
         }
         sinceBoot = end
     }
@@ -75,12 +75,12 @@ class Phone(time: String, zone: String = "UTC") {
 
     fun moveClock(change: Duration) {
         offset += change
-        if (isOn) sync(clockWasSet = true)
+        if (isOn) catchUp(clockWasSet = true)
     }
 
     fun moveTo(zone: String) {
         this.zone = ZoneId.of(zone)
-        if (isOn) sync()
+        if (isOn) catchUp()
     }
 
     fun turnOff() {
@@ -94,7 +94,7 @@ class Phone(time: String, zone: String = "UTC") {
         sinceBoot = startUp
         offset = Duration.between(Instant.EPOCH, time) - sinceBoot
         isOn = true
-        sync()
+        catchUp()
     }
 
     private fun apply(update: Update) {
