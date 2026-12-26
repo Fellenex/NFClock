@@ -159,4 +159,5 @@ NFClock becomes usable as an ordinary alarm clock after step 3, and does what it
 | What the app must do | [Requirements](docs/requirements.md) |
 | How alarms behave, with examples | [Domain model](docs/domain-model.md) |
 | How it is built | [Technical design](docs/technical-design.md) |
+| What still has to be checked on a real phone | [Real phone tests](docs/real-phone-tests.md) |
 | Why it works the way it does | [Product decisions](docs/product-decisions.md) and [architectural decisions](docs/architectural-decisions.md) |

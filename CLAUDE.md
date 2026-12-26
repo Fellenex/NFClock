@@ -40,7 +40,9 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 - Functions that build test data go in `_support/<What>Provider.kt`, such as `AlarmSetProvider.kt`.
 - Put setup that most tests in a class share in properties of that class. JUnit makes a new object for each test, so nothing carries over.
 - When tests differ only in their data, write one `@ParameterizedTest` with a `@MethodSource`, and name each case with `argumentSet`. Keep separate tests where the steps differ.
-- Unit tests give the same result every time. Random tests go in `_explore`, tagged `explore`, and only run with `task test:explore`. Turn anything they find into a unit test.
+- Never wait out a real time limit. Pass in a config with short times: device tests get theirs from `_support/DeviceTestApplication.kt`. The installed app always uses the real times, so make a check that would need waiting a device test, not one done by hand.
+- Add anything the emulator cannot check to [real-phone-tests.md](docs/real-phone-tests.md).
+- Unit tests give the same result every time. Random tests go in `_explore`, tagged `explore`, and only run with `task test:explore`. That task is for the owner to run: Claude does not run it unless asked, and neither does CI. Turn anything they find into a unit test.
 
 ## Diagrams
 
