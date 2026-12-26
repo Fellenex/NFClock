@@ -13,7 +13,7 @@ classDiagram
         selectedDays
         vibrate
     }
-    class Schedule {
+    class AlarmSchedule {
         <<Classic or Marathon>>
         startTime
         snoozeInterval, Classic only
@@ -31,7 +31,7 @@ classDiagram
         name
         codeWrittenToTag
     }
-    class RingingSession {
+    class AlarmSession {
         date
         currentAlarmNumber
         state
@@ -41,14 +41,14 @@ classDiagram
         defaultVibrationPattern
         defaultSound
     }
-    AlarmSet "1" *-- "1" Schedule
+    AlarmSet "1" *-- "1" AlarmSchedule
     AlarmSet "1" *-- "1" SilencingStyle
     AlarmSet "1" *-- "1" RingtoneSet
     SilencingStyle "0..*" --> "0..1" RegisteredTag : NFC tap only
-    AlarmSet "1" --> "0..*" RingingSession : one per day it rings
+    AlarmSet "1" --> "0..*" AlarmSession : one per day it rings
 ```
 
-A **ringing session** is one day's run of an alarm set. It is separate from the alarm set because silencing ends today's session and leaves the set on for its next day.
+An **alarm session** is one day's run of an alarm set. It is separate from the alarm set because silencing ends today's session and leaves the set on for its next day.
 
 ## Rules
 
@@ -87,7 +87,7 @@ Alarm number *n* in a session uses sound number *n* in the ringtone set, wrappin
 
 Each ring after a snooze counts as the next alarm, so it has the next sound.
 
-## Ringing session
+## Alarm session
 
 ```mermaid
 %%{init: {'theme': 'default', 'themeVariables': {'lineColor': '#768390'}}}%%

@@ -97,7 +97,7 @@ Every requirement here is needed for the first release *(D27)*.
 | SIL-2 | Completing the silencing action ends the whole set for that day. It returns on its next day. | P1, D3 |
 | SIL-3 | NFC tap: only the registered tag chosen for that alarm set works. | D4 |
 | SIL-4 | Tapping any other tag does not stop the alarm, and the screen says it is the wrong tag. | D4 |
-| SIL-5 | Math puzzle: the alarm keeps ringing until the puzzle is solved. A wrong answer gives a new problem. | D5 |
+| SIL-5 | Math puzzle: the alarm keeps ringing until the puzzle is solved. A wrong answer gives a new question. | D5 |
 | SIL-6 | A ringing NFC alarm offers an emergency stop: hold a button for 30 seconds, then type a displayed sentence. The alarm keeps ringing meanwhile. | D6, D16 |
 | SIL-7 | If NFC is off when an NFC alarm rings, the ringing screen says so and links to the system setting. | Derived |
 | SIL-8 | While an alarm set is ringing or snoozed, it cannot be edited, turned off or deleted in the app. | Derived |

@@ -61,6 +61,11 @@ tasks:
     deps: [startup]
     cmd: docker compose exec android ./gradlew :domain:test :app:testDebugUnitTest
 
+  test:explore:
+    desc: 'Look for problems the unit tests miss, with random timelines. Repeat one with `task test:explore SEED=123 COUNT=1`'
+    deps: [startup]
+    cmd: docker compose exec android ./gradlew :domain:explore{{if .SEED}} -Pseed={{.SEED}}{{end}}{{if .COUNT}} -Pcount={{.COUNT}}{{end}}
+
   test:device:
     desc: Run the device tests on every connected phone and emulator
     deps: [startup]

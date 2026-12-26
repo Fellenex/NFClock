@@ -1,0 +1,34 @@
+package io.github.fellenex.nfclock.domain.data
+
+import io.github.fellenex.nfclock.domain.data.PuzzleQuestion.Operator
+
+/** How many questions a math puzzle has, and how hard each level is. */
+data class PuzzleConfig(
+    /** How many right answers solve a puzzle. */
+    val questionCount: Int = 3,
+    /** What a new math puzzle alarm starts with. */
+    val defaultLevel: PuzzleLevel = PuzzleLevel.MEDIUM,
+    val easy: QuestionType = QuestionType(Operator.PLUS, left = 2..9, right = 2..9),
+    val medium: QuestionType = QuestionType(Operator.PLUS, left = 11..89, right = 11..89),
+    val hard: QuestionType = QuestionType(Operator.TIMES, left = 12..19, right = 3..9),
+) {
+    init {
+        require(questionCount >= 1) { "A puzzle needs at least one question" }
+    }
+
+    fun typeFor(level: PuzzleLevel): QuestionType = when (level) {
+        PuzzleLevel.EASY -> easy
+        PuzzleLevel.MEDIUM -> medium
+        PuzzleLevel.HARD -> hard
+    }
+
+    /** The kind of question a level gives: what to do, and which numbers can come up on each side. */
+    data class QuestionType(val operator: Operator, val left: IntRange, val right: IntRange) {
+        init {
+            require(!left.isEmpty() && !right.isEmpty()) { "A range is empty" }
+            require(left.first >= 1 && right.first >= 1) { "Numbers must be at least 1" }
+            // Otherwise a wrong answer could not be replaced by a question with a different answer.
+            require(left.first < left.last || right.first < right.last) { "Every question would be the same" }
+        }
+    }
+}

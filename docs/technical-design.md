@@ -298,7 +298,7 @@ sequenceDiagram
 | Style | How it works |
 |---|---|
 | Screen tap | One button |
-| Math puzzle | Three problems. Easy: `7 + 8`. Medium: `47 + 38`. Hard: `17 × 6`. A wrong answer replaces that problem and keeps progress. |
+| Math puzzle | Three questions. Easy: `7 + 8`. Medium: `47 + 38`. Hard: `17 × 6`. A wrong answer replaces that question and keeps progress. |
 | NFC tap | If the phone is locked, an "Unlock" button opens the PIN screen. Tag reading works once it is unlocked. |
 | Emergency stop | NFC only. Hold a button for 30 seconds, then type the sentence shown. Letting go early restarts the hold. Capitals and punctuation are ignored. If an accessibility tool such as TalkBack or Switch Access is on, a single press also starts the 30 seconds, and another cancels it. |
 
@@ -359,16 +359,17 @@ Google's [reference page](https://developer.android.com/reference/android/app/Al
 
 | What | How |
 |---|---|
-| Rules | Unit tests with a pretend clock, so nothing waits. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts, clock changes, a wrong clock after a restart, travel, and requests that arrive just as an alarm starts. Random timelines check that no alarm is lost, no session gets stuck, and a second `catchUp()` changes nothing. |
+| Rules | Unit tests with a pretend clock, so nothing waits. Every table and worked example in the domain model becomes a test, plus daylight saving, restarts, clock changes, a wrong clock after a restart, travel, and requests that arrive just as an alarm starts. |
+| Problems nobody thought of | Random timelines, run by hand with `task test:explore` and not by the automated checks. They check that no alarm is lost, no session gets stuck, and a second `catchUp()` changes nothing. The seeds come from the current time, so every run is different, and a failure names its seed. Anything found becomes a unit test. |
 | Engine | Unit tests in `:domain`, with stand-ins for its five interfaces |
 | Repositories | Tests with a real Room database |
 | Ringing over the lock screen, restarts, the app being killed or stopped while ringing | Automated tests on the emulator from `task emulator` |
 | Screens that use tags | Automated tests on the emulator, with stand-ins for `TagReader` and `TagWriter` |
 | Reading and writing real tags | By hand on real phones, because the emulator has no NFC |
 
-**Different values for testing.** `AlarmConfig` holds the values that can be tuned: how long an alarm rings (10 minutes), how early it can be skipped (4 hours), the default snooze interval, and the number and size of math problems. A debug build can pass in others, such as ringing for 30 seconds. The released app always uses the defaults.
+**Different values for testing.** `DomainConfig` holds the values that can be tuned, in two parts. `AlarmConfig` has the times that `AlarmRules` works with, such as how long an alarm rings (10 minutes), how early it can be skipped (4 hours) and how often ringing is checked (1 minute). `PuzzleConfig` has the number of questions in a puzzle and how hard they are. A debug build can pass in others, such as ringing for 30 seconds. The released app always uses the defaults.
 
-New tasks in `Taskfile.yml`: `build`, `test`, `test:device`, `lint` and `install`.
+New tasks in `Taskfile.yml`: `build`, `test`, `test:explore`, `test:device`, `lint` and `install`.
 
 ## Risks
 
