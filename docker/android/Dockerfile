@@ -1,6 +1,6 @@
-# Building the "sdk" stage accepts the Android SDK licence:
+# Building any stage accepts the Android SDK licence:
 # https://developer.android.com/studio/terms
-FROM gradle:9.9.4-jdk17 AS sdk
+FROM gradle:9.9.4-jdk17 AS base
 
 ENV ANDROID_HOME=/opt/android-sdk
 ENV PATH="${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools"
@@ -27,7 +27,15 @@ USER gradle
 WORKDIR /workspace
 
 
-FROM sdk AS emulator
+# Separate from "base" so that changing the compile SDK does not download the emulator again.
+FROM base AS sdk
+
+USER root
+RUN sdkmanager "platforms;android-37.2" && chmod -R a+rX "${ANDROID_HOME}/platforms"
+USER gradle
+
+
+FROM base AS emulator
 
 USER root
 RUN apt-get update \
