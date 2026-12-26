@@ -20,65 +20,70 @@ Two Gradle modules:
 The layers run from top to bottom, and arrows show what calls what.
 
 ```mermaid
-%%{init: {'theme': 'default', 'themeVariables': {'lineColor': '#768390'}}}%%
+%%{init: {'theme': 'default', 'themeVariables': {'lineColor': '#768390'}, 'elk': {'lineHops': false}}}%%
 flowchart TD
     subgraph entry["1. Entry points, in :app"]
-        RCV["Receivers<br/>AlarmReceiver, restart, clock change"]
+        AR["AlarmReceiver"]
         RA["RingingActivity"]
-        UI["Main screens<br/>home, edit, tags, settings"]
+        SR["<u>SystemEventReceiver</u><br/>restart, app update,<br/>clock change"]
+        UI["<u>Main screens</u><br/>home, edit,<br/>tags, settings"]
     end
     subgraph logic["2. Business logic, in :domain"]
         ENG["AlarmEngine"]
-        RULES["AlarmRules"]
-        IREPO(( ))
-        INOT(( ))
-        IRNG(( ))
-        ICLK(( ))
         ISCH(( ))
+        IRNG(( ))
+        RULES["AlarmRules"]
+        INOT(( ))
+        ICLK(( ))
+        IREPO(( ))
     end
     subgraph access["3. Android access, in :app"]
+        SCH["SystemAlarmScheduler"]
+        RNG["RingingService"]
+        NOT["SystemAlarmNotifier"]
+        CLK["SystemClockReader"]
+        REPO["DefaultAlarmRepository"]
         ITR(( ))
         ITW(( ))
-        REPO["RoomAlarmRepository"]
-        NOT["SystemAlarmNotifier"]
-        RNG["RingingService"]
-        CLK["SystemClockReader"]
-        SCH["SystemAlarmScheduler"]
         TAG["NfcTagAccess"]
     end
     subgraph android["4. Android and storage"]
-        DB[("Room<br/>database")]
-        NM["Notification<br/>Manager"]
-        SND["Sound and<br/>vibration"]
-        SYS["Clock"]
         AM["AlarmManager"]
+        SND["Sound and<br/>vibration"]
+        NM["Notification<br/>Manager"]
+        SYS["Clock"]
+        DB[("<u>Database</u><br/>SQLite,<br/>through Room")]
         NFC["NFC"]
     end
-    RCV --> ENG
+    AR --> ENG
     RA --> ENG
+    SR --> ENG
     UI --> ENG
+    ENG -. "Alarm<br/>Scheduler" .-> ISCH
+    ENG -. "Alarm<br/>Ringer" .-> IRNG
+    ENG --> RULES
+    ENG -. "Alarm<br/>Notifier" .-> INOT
+    ENG -. "Clock<br/>Reader" .-> ICLK
+    ENG -. "Alarm<br/>Repository" .-> IREPO
+    UI -. "watches" .-> IREPO
     RA -.-> ITR
     UI -.-> ITR
     UI -.-> ITW
-    ENG --> RULES
-    ENG -. "Alarm<br/>Repository" .-> IREPO
-    ENG -. "Alarm<br/>Notifier" .-> INOT
-    ENG -. "Alarm<br/>Ringer" .-> IRNG
-    ENG -. "Clock<br/>Reader" .-> ICLK
-    ENG -. "Alarm<br/>Scheduler" .-> ISCH
-    IREPO --- REPO
-    INOT --- NOT
-    IRNG --- RNG
-    ICLK --- CLK
     ISCH --- SCH
+    IRNG --- RNG
+    INOT --- NOT
+    ICLK --- CLK
+    IREPO --- REPO
     ITR -- "Tag<br/>Reader" --- TAG
     ITW -- "Tag<br/>Writer" --- TAG
-    REPO --> DB
-    NOT --> NM
-    RNG --> SND
-    CLK --> SYS
     SCH --> AM
+    RNG --> SND
+    NOT --> NM
+    CLK --> SYS
+    REPO --> DB
     TAG --> NFC
+    AM -- "wakes" --> AR
+    RNG -- "opens" --> RA
     classDef theirs stroke-dasharray:5 4
     class DB,NM,SND,SYS,AM,NFC theirs
     classDef ball fill:#fff,stroke:#57606a,stroke-width:2px
@@ -88,19 +93,21 @@ flowchart TD
     style logic fill:#e6f6ea,stroke:#7fc292
     style android fill:#f3f4f6,stroke:#b4bac2
     linkStyle default stroke-width:1.5px
+    linkStyle 27,28 stroke:#d97706,stroke-width:2px
 ```
 
 - **Colours show the module.** Blue is `:app`, green is `:domain`, and grey is not ours.
 - **Boxes are our classes.** That includes `RingingService`, `RingingActivity` and the receivers, although Android creates those three.
 - **Small circles are interfaces**, as in UML. A solid line joins each one to the class that provides it, and a dotted arrow comes from each class that uses it.
 - **Dashed outlines** are parts of Android, or storage.
-
-Three links run back up and are left out to keep the diagram readable. `AlarmManager` wakes `AlarmReceiver` when an alarm is due, `RingingService` opens `RingingActivity`, and the main screens watch the repository for changes. The [ringing sequence](#ringing) shows the first two in order.
+- **Orange arrows** go back up the layers. They are how ringing starts: `AlarmManager` wakes `AlarmReceiver` when an alarm is due, and `RingingService` opens `RingingActivity`. The [ringing sequence](#ringing) shows the order.
 
 | Part | Job |
 |---|---|
 | `AlarmRules` | Pure functions: alarm times, next occurrence, session changes, overlaps, validation, puzzles |
 | `AlarmEngine` | Runs the rules and has the result carried out. The only code that changes alarm sets or sessions. Handles one request at a time. |
+| `AlarmReceiver` | Runs when an alarm that we set is due. Keeps the phone awake and calls the engine, so that ringing can start. |
+| `SystemEventReceiver` | Runs when Android announces a restart, an app update, a clock or time zone change, or that exact alarms are now allowed. Tells the engine to check again, and whether the clock was changed. |
 | `RingingService` | A foreground service that plays, vibrates and shows the notification while ringing |
 | `RingingActivity` | The screen over the lock screen |
 | `NfcTagAccess` | Reads and writes tags. Provides two interfaces, `TagReader` and `TagWriter`. |
@@ -111,13 +118,15 @@ The engine decides, for example, that a "missed alarm" notification is needed. S
 
 | Interface, in `:domain` | Job | Implemented by, in `:app` |
 |---|---|---|
-| `AlarmRepository` | Loads and saves alarm sets, sessions and the last trusted clock. Screens watch it with a Kotlin `Flow` to stay up to date, but never save through it. | `RoomAlarmRepository`, using `AlarmDao` |
+| `AlarmRepository` | Loads and saves alarm sets, sessions and the last trusted clock. Screens watch it with a Kotlin `Flow` to stay up to date, but never save through it. | `DefaultAlarmRepository`, using `AlarmDao` |
 | `AlarmScheduler` | Sets and cancels alarms | `SystemAlarmScheduler`, using `AlarmManager` |
 | `AlarmRinger` | Starts and stops ringing | A few lines that start and stop `RingingService` |
 | `AlarmNotifier` | Shows "missed alarm" notifications | `SystemAlarmNotifier`, using `NotificationManager` |
 | `ClockReader` | Reads the time, time since the phone started, boot count and time zone | `SystemClockReader`, using `System`, `SystemClock` and `Settings.Global` |
 
-Each has only one implementation in the app. They exist so that the engine can stay in `:domain`, and so that tests can use simple stand-ins.
+`DefaultAlarmRepository` is named after its data, not its database. Only `AlarmDao` and the classes around it know that the data is in Room.
+
+Each interface has only one implementation in the app. They exist so that the engine can stay in `:domain`, and so that tests can use simple stand-ins.
 
 Tags, sounds and settings have repositories of their own, which the screens use directly.
 
@@ -150,7 +159,7 @@ Some classes in `:app` need an answer that has nothing to do with Android. `:dom
 | Need | Choice | Why |
 |---|---|---|
 | Screens | Jetpack Compose with Material 3 | Android's current standard for Kotlin |
-| Storage | Room 3 | Checked queries, and links between tables stop a tag in use from being removed |
+| Storage | Room 3, Google's library for working with an SQLite database | Checked queries, and links between tables stop a tag in use from being removed |
 | Dates and times | `java.time` | Built in from Android 8.0, our minimum |
 | Background work | Kotlin coroutines | Standard for Kotlin, and usable in `:domain` because they do not depend on Android |
 | Wiring | One hand-written `AppContainer` class | The app is too small to need a dependency injection library |
@@ -275,11 +284,11 @@ Only two alarms are ever set with Android. Setting one again replaces the old on
 | Next ring | `setAlarmClock` | The earliest upcoming start, Marathon alarm or snooze end. It also shows the alarm icon in the status bar. |
 | Check | `setExactAndAllowWhileIdle` | While ringing, runs `reconcile()` after one minute or at the time limit, whichever is sooner |
 
-**The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. The receiver also sets a check before it does anything else, which covers a crash partway through `reconcile()`. The service keeps its own timer for the time limit, and the check alarm is the backup.
+**The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. `AlarmReceiver` also sets a check before it does anything else, which covers a crash partway through `reconcile()`. The service keeps its own timer for the time limit, and the check alarm is the backup.
 
 On Android 12 and 12L, the user can take away the exact alarm permission. Android then stops the app and cancels its alarms without telling it. Without the permission, Android allows only inexact alarms, and those [may not start a foreground service](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start).
 
-The home screen then warns that alarms will not work, with a link to the setting. As a backup, the scheduler sets an inexact alarm. If the service cannot start, the receiver posts a full-screen notification that plays the alarm sound itself. Android 13 and later are not affected, because users cannot switch off `USE_EXACT_ALARM`.
+The home screen then warns that alarms will not work, with a link to the setting. As a backup, the scheduler sets an inexact alarm. If the service cannot start, `AlarmReceiver` posts a full-screen notification that plays the alarm sound itself. Android 13 and later are not affected, because users cannot switch off `USE_EXACT_ALARM`.
 
 `setAlarmClock` [works while the phone is idle and may start a foreground service](https://developer.android.com/reference/android/app/AlarmManager).
 
@@ -312,7 +321,7 @@ sequenceDiagram
 ```
 
 - **Starting:** the service shows its notification first, then plays. The notification is marked for immediate display, because Android 12 and later can otherwise [hold it back for 10 seconds](https://developer.android.com/about/versions/12/behavior-changes-all), and the ringing screen with it.
-- **Staying awake:** the receiver takes a wake lock and the service holds it until ringing stops. The ringing screen keeps the display on, so the phone does not lock again on the way to the tag.
+- **Staying awake:** `AlarmReceiver` takes a wake lock and the service holds it until ringing stops. The ringing screen keeps the display on, so the phone does not lock again on the way to the tag.
 - **Sound:** looped through the alarm volume. The volume buttons work as normal.
 - **Opening the screen:** the notification carries a full-screen alert. Android opens it only when the phone is locked or its screen is off. Otherwise, or if the user has turned full-screen alerts off, it shows an ordinary alert that opens the screen when tapped.
 - **Turning the display on again:** Android opens the full-screen alert only for a new notification, not an updated one. Each alarm, including each ring after a snooze, therefore uses a new notification ID.
