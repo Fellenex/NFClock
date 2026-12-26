@@ -1,6 +1,7 @@
 ---
 services:
   # Build tools. Stays up so repeat builds reuse the Gradle daemon.
+  # Shares the adb container's network so Gradle can run tests on a phone or emulator.
   android:
     build: &sdk-build
       context: docker/android
@@ -8,6 +9,10 @@ services:
     image: nfclock-android
     init: true
     command: sleep infinity
+    network_mode: service:adb
+    depends_on:
+      adb:
+        condition: service_healthy
     volumes:
       - .:/workspace
       - gradle-home:/home/gradle/.gradle
@@ -19,8 +24,6 @@ services:
     image: nfclock-android
     init: true
     command: adb nodaemon server
-    depends_on:
-      - android
     volumes:
       - .:/workspace
       - android-home:/home/gradle/.android

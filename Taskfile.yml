@@ -47,3 +47,28 @@ tasks:
     desc: Start an Android 16 emulator without a window (10 GB image, needs KVM, cannot read NFC tags)
     deps: [startup]
     cmd: docker compose --profile emulator up -d --wait emulator
+
+  build:
+    desc: Build the app's debug APK
+    deps: [startup]
+    cmd: docker compose exec android ./gradlew :app:assembleDebug
+
+  test:
+    desc: Run the unit tests
+    deps: [startup]
+    cmd: docker compose exec android ./gradlew :domain:test :app:testDebugUnitTest
+
+  test:device:
+    desc: Run the device tests on every connected phone and emulator
+    deps: [startup]
+    cmd: docker compose exec android ./gradlew :app:connectedDebugAndroidTest
+
+  lint:
+    desc: Check the code for common Android problems
+    deps: [startup]
+    cmd: docker compose exec android ./gradlew :app:lintDebug
+
+  install:
+    desc: Install the app on every connected phone and emulator
+    deps: [startup]
+    cmd: docker compose exec android ./gradlew :app:installDebug

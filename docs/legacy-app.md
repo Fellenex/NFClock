@@ -1,6 +1,6 @@
 # The 2015 app
 
-What the existing Java code does, from reading it at commit `3641f53`. It has not been built or run. It targets Android 5.0 with Gradle 2.2.1.
+What the existing Java code does, from reading it at commit `3641f53`. The code has since been removed, but it is still in the git history. It has not been built or run. It targets Android 5.0 with Gradle 2.2.1.
 
 **In short:** the screens for managing alarms mostly exist. The features that make it NFClock do not.
 

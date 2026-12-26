@@ -72,7 +72,7 @@ flowchart TD
 | Wiring | One hand-written `AppContainer` class | The app is too small to need a dependency injection library |
 | Settings | A one-row table in Room | Avoids a second storage system |
 
-The app targets API 36, which [Google Play requires](https://developer.android.com/google/play/requirements/target-sdk) for new apps. Exact library versions are pinned in step 1 of the [build order](#build-order).
+The app targets API 36, which [Google Play requires](https://developer.android.com/google/play/requirements/target-sdk) for new apps. It is compiled against a newer SDK, because the Compose libraries need one, but that does not change how it behaves. Exact library versions are pinned in step 1 of the [build order](#build-order).
 
 ## Data
 
