@@ -25,8 +25,8 @@ flowchart TD
     subgraph entry["1. Entry points, in :app"]
         AR["AlarmReceiver"]
         RA["RingingActivity"]
-        SR["<u>SystemEventReceiver</u><br/>restart, app update,<br/>clock change"]
-        UI["<u>Main screens</u><br/>home, edit,<br/>tags, settings"]
+        SR["<span style='text-decoration:underline'>SystemEventReceiver</span><br/>restart, app update,<br/>clock change"]
+        UI["<span style='text-decoration:underline'>Main screens</span><br/>home, edit,<br/>tags, settings"]
     end
     subgraph logic["2. Business logic, in :domain"]
         ENG["AlarmEngine"]
@@ -52,7 +52,7 @@ flowchart TD
         SND["Sound and<br/>vibration"]
         NM["Notification<br/>Manager"]
         SYS["Clock"]
-        DB[("<u>Database</u><br/>SQLite,<br/>through Room")]
+        DB[("<span style='text-decoration:underline'>Database</span><br/>SQLite,<br/>through Room")]
         NFC["NFC"]
     end
     AR --> ENG
