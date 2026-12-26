@@ -1,4 +1,4 @@
-# Decisions
+# Product decisions
 
 The poster's text and its four generations of mockups disagree in places and leave some behaviour out. This page records how each gap was settled.
 

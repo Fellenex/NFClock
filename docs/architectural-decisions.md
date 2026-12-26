@@ -1,6 +1,6 @@
 # Architectural decisions
 
-How NFClock is built, and why. [technical-design.md](technical-design.md) has the detail. For what the app does, see [decisions.md](decisions.md).
+How NFClock is built, and why. [technical-design.md](technical-design.md) has the detail. For what the app does, see [product-decisions.md](product-decisions.md).
 
 ## Layers
 

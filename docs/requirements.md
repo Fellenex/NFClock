@@ -32,7 +32,7 @@ NFClock answers the first with an NFC tag placed far from the bed, and the secon
 **Source** says where each requirement comes from:
 
 - **P1** to **P4**: the poster's phase 1 to 4 text or images
-- **D1** to **D33**: a decision in [decisions.md](decisions.md)
+- **D1** to **D33**: a decision in [product-decisions.md](product-decisions.md)
 - **Derived**: not in the poster, but another requirement fails without it
 
 Every requirement here is needed for the first release *(D27)*.
