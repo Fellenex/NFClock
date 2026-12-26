@@ -17,6 +17,14 @@ class AlarmSessionTest {
     )
 
     @Test
+    fun `these are all the states`() {
+        val expected = listOf(
+            "RINGING", "SNOOZED", "SILENCED", "EMERGENCY_STOPPED", "SKIPPED", "SUPERSEDED", "MISSED", "PASSED",
+        )
+        assertEquals(expected, State.entries.map { it.name })
+    }
+
+    @Test
     fun `only ringing and snoozed sessions are active`() {
         assertEquals(listOf(State.RINGING, State.SNOOZED), State.entries.filter { session.copy(state = it).isActive })
     }

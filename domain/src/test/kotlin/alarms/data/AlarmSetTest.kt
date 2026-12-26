@@ -37,6 +37,12 @@ class AlarmSetTest {
         assertEquals(listOf("2027-03-03", "2027-03-10", "2027-03-17"), starts)
     }
 
+    @Test
+    fun `these are all the problems`() {
+        val expected = listOf("INTERVAL_TOO_SHORT", "INTERVAL_TOO_LONG", "END_SAME_AS_START", "NO_SOUND")
+        assertEquals(expected, Problem.entries.map { it.name })
+    }
+
     @ParameterizedTest
     @MethodSource("problems")
     fun `problems name the field that is wrong`(set: AlarmSet, expected: Set<Problem>) {

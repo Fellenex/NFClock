@@ -7,9 +7,9 @@ import kotlin.test.assertEquals
 class PuzzleQuestionTest {
     @Test
     fun `questions are worked out and shown correctly`() {
-        val question = PuzzleQuestion(17, PuzzleQuestion.Operator.TIMES, 6)
+        val question = PuzzleQuestion(17, PuzzleOperator.TIMES, 6)
         assertEquals(102, question.answer)
         assertEquals("17 × 6", question.toString())
-        assertEquals(85, PuzzleQuestion(47, PuzzleQuestion.Operator.PLUS, 38).answer)
+        assertEquals(85, PuzzleQuestion(47, PuzzleOperator.PLUS, 38).answer)
     }
 }

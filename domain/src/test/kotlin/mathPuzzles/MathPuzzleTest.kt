@@ -2,7 +2,7 @@ package io.github.fellenex.nfclock.domain.mathPuzzles
 
 import io.github.fellenex.nfclock.domain.mathPuzzles.PuzzleConfig.QuestionType
 import io.github.fellenex.nfclock.domain.mathPuzzles.data.PuzzleLevel
-import io.github.fellenex.nfclock.domain.mathPuzzles.data.PuzzleQuestion
+import io.github.fellenex.nfclock.domain.mathPuzzles.data.PuzzleOperator
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +36,7 @@ class MathPuzzleTest {
 
     @Test
     fun `the config sets how many questions there are and their numbers`() {
-        val config = PuzzleConfig(questionCount = 1, easy = QuestionType(PuzzleQuestion.Operator.TIMES, left = 5..5, right = 1..2))
+        val config = PuzzleConfig(questionCount = 1, easy = QuestionType(PuzzleOperator.TIMES, left = 5..5, right = 1..2))
         repeat(20) {
             val puzzle = MathPuzzle(PuzzleLevel.EASY, config, random)
             assertTrue(puzzle.current.toString() in setOf("5 × 1", "5 × 2"), "${puzzle.current}")
