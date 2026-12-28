@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.alarms
+package io.github.fellenex.nfclock.system
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,17 +9,15 @@ import kotlinx.coroutines.launch
 
 /** Runs when an alarm that [SystemAlarmScheduler] set is due. */
 class AlarmReceiver : BroadcastReceiver() {
-    private val handoverMillis = 10_000L
-
     override fun onReceive(context: Context, intent: Intent) {
         val container = (context.applicationContext as NFClockApplication).container
         // First of all, so that a crash in what follows is put right a minute later.
-        container.scheduler.setCheck(container.clockReader.read().now + container.config.alarm.checkEvery)
+        container.scheduler.setCheck(container.clockReader.read().now + container.config.domain.alarm.checkEvery)
 
         // Keeps the phone awake until RingingService does. It ends by itself.
-        context.getSystemService(PowerManager::class.java)
+        container.powerManager
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nfclock:alarm")
-            .acquire(handoverMillis)
+            .acquire(container.config.ringing.startWithin.toMillis())
         val result = goAsync()
         container.scope.launch {
             try {

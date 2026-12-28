@@ -1,6 +1,7 @@
 package io.github.fellenex.nfclock.domain.alarms
 
 import java.time.Duration
+import java.time.LocalTime
 
 /** The values that alarms, [AlarmRules] and [AlarmEngine] work with. */
 data class AlarmConfig(
@@ -25,6 +26,8 @@ data class AlarmConfig(
     val volumeDuringCall: Float = 0.1f,
     /** The sound that comes with the app. */
     val bundledSoundId: Long = 1,
+    /** When a new alarm rings, until the user picks a time. */
+    val defaultStart: LocalTime = LocalTime.of(7, 0),
 ) {
     init {
         require(checkEvery > Duration.ZERO) { "The next check must be in the future" }

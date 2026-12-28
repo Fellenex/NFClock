@@ -9,14 +9,19 @@ import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
-import io.github.fellenex.nfclock.R
 import io.github.fellenex.nfclock.domain.alarms.AlarmConfig
 import io.github.fellenex.nfclock.domain.alarms.data.RingingAlarm
+import io.github.fellenex.nfclock.sounds.SoundRepository
 
 /** Plays an alarm's sound and vibrates. */
-class AlarmPlayer(private val context: Context, private val config: AlarmConfig) {
-    private val audioManager = context.getSystemService(AudioManager::class.java)
-    private val vibrator = context.getSystemService(Vibrator::class.java)
+class AlarmPlayer(
+    private val context: Context,
+    private val audioManager: AudioManager,
+    private val vibrator: Vibrator,
+    private val sounds: SoundRepository,
+    private val alarmConfig: AlarmConfig,
+    private val ringingConfig: RingingConfig,
+) {
     private val alarmAudio = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -38,7 +43,7 @@ class AlarmPlayer(private val context: Context, private val config: AlarmConfig)
         val inCall = audioManager.mode == AudioManager.MODE_IN_CALL ||
             audioManager.mode == AudioManager.MODE_IN_COMMUNICATION
         if (player == null) player = startSound()
-        val volume = alarm.volume(inCall, config)
+        val volume = alarm.volume(inCall, alarmConfig)
         player?.setVolume(volume, volume)
 
         val shouldVibrate = alarm.shouldVibrate(inCall)
@@ -57,7 +62,8 @@ class AlarmPlayer(private val context: Context, private val config: AlarmConfig)
     /** Null if it failed. The next second tries again. */
     private fun startSound(): MediaPlayer? {
         audioManager.requestAudioFocus(focus)
-        val sound = MediaPlayer.create(context, R.raw.bundled_alarm, alarmAudio, audioManager.generateAudioSessionId())
+        val session = audioManager.generateAudioSessionId()
+        val sound = MediaPlayer.create(context, sounds.bundledSound(), null, alarmAudio, session)
         sound?.apply {
             isLooping = true
             setOnErrorListener { _, _, _ ->
@@ -75,13 +81,15 @@ class AlarmPlayer(private val context: Context, private val config: AlarmConfig)
     }
 
     private fun startVibrating() {
-        val halfSecondOnAndOff = VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0)
+        val waitOnOff = longArrayOf(0, ringingConfig.vibrateFor.toMillis(), ringingConfig.vibrationPause.toMillis())
+        val repeated = VibrationEffect.createWaveform(waitOnOff, 0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val alarm = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM)
-            vibrator.vibrate(halfSecondOnAndOff, alarm)
+            vibrator.vibrate(repeated, alarm)
         } else {
+            // Android 13 replaced this with the call above, which older versions do not have.
             @Suppress("DEPRECATION")
-            vibrator.vibrate(halfSecondOnAndOff, alarmAudio)
+            vibrator.vibrate(repeated, alarmAudio)
         }
     }
 }

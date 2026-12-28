@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.alarms
+package io.github.fellenex.nfclock.notifications
 
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,12 +11,16 @@ import io.github.fellenex.nfclock.R
 import io.github.fellenex.nfclock.domain.alarms.AlarmNotifier
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmSession
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmSet
-import io.github.fellenex.nfclock.notifications.NotificationChannels
 import io.github.fellenex.nfclock.ringing.ServiceAlarmRinger
 import java.util.Date
 
 /** Shows notifications about missed alarms. */
-class SystemAlarmNotifier(private val context: Context, private val ringer: ServiceAlarmRinger) : AlarmNotifier {
+class SystemAlarmNotifier(
+    private val context: Context,
+    private val notificationManager: NotificationManager,
+    private val channels: NotificationChannels,
+    private val ringer: ServiceAlarmRinger,
+) : AlarmNotifier {
     override fun showMissed(set: AlarmSet, session: AlarmSession) {
         val due = Date.from(session.alarmDueAt ?: session.scheduledStart)
         val explanation = context.getString(
@@ -33,7 +37,7 @@ class SystemAlarmNotifier(private val context: Context, private val ringer: Serv
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, NotificationChannels(context).missed)
+        val notification = NotificationCompat.Builder(context, channels.missed)
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(
                 if (set.name.isEmpty()) context.getString(R.string.missed_title)
@@ -47,6 +51,6 @@ class SystemAlarmNotifier(private val context: Context, private val ringer: Serv
             .setAutoCancel(true)
             .build()
         // The set's id is the tag, so a set has one notification at most.
-        context.getSystemService(NotificationManager::class.java).notify("missed:${set.id}", 0, notification)
+        notificationManager.notify("missed:${set.id}", 0, notification)
     }
 }

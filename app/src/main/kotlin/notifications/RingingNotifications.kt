@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.ringing
+package io.github.fellenex.nfclock.notifications
 
 import android.app.Notification
 import android.app.NotificationManager
@@ -8,12 +8,15 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import io.github.fellenex.nfclock.R
 import io.github.fellenex.nfclock.domain.alarms.data.RingingAlarm
-import io.github.fellenex.nfclock.notifications.NotificationChannels
+import io.github.fellenex.nfclock.ringing.RingingActivity
+import io.github.fellenex.nfclock.ringing.RingingService
 
 /** The notifications that open [RingingActivity]. */
-class RingingNotifications(private val context: Context) {
-    private val channels = NotificationChannels(context)
-    private val manager = context.getSystemService(NotificationManager::class.java)
+class RingingNotifications(
+    private val context: Context,
+    private val notificationManager: NotificationManager,
+    private val channels: NotificationChannels,
+) {
     private val withSoundTag = "with_sound"
 
     /** For [RingingService]. If the user swipes it away, the service is called again. */
@@ -34,10 +37,10 @@ class RingingNotifications(private val context: Context) {
     fun showWithSound(alarm: RingingAlarm) {
         val notification = builder(channels.ringingWithSound, alarm).setOnlyAlertOnce(true).build()
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
-        manager.notify(withSoundTag, 0, notification)
+        notificationManager.notify(withSoundTag, 0, notification)
     }
 
-    fun cancelWithSound() = manager.cancel(withSoundTag, 0)
+    fun cancelWithSound() = notificationManager.cancel(withSoundTag, 0)
 
     private fun builder(channel: String, alarm: RingingAlarm?): NotificationCompat.Builder {
         val openScreen = PendingIntent.getActivity(

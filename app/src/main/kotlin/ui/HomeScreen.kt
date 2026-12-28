@@ -44,7 +44,7 @@ import io.github.fellenex.nfclock.domain.alarms.data.AlarmSet
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmSetStatus
 import io.github.fellenex.nfclock.domain.clock.ClockReader
 import io.github.fellenex.nfclock.domain.clock.PhoneClock
-import io.github.fellenex.nfclock.domain.warnings.data.AlarmWarning
+import io.github.fellenex.nfclock.domain.restrictions.data.AlarmRestriction
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -55,10 +55,10 @@ import java.util.Date
 @Composable
 fun HomeScreen(
     sets: List<AlarmSetStatus>,
-    warnings: Set<AlarmWarning>,
+    restrictions: Set<AlarmRestriction>,
     clockReader: ClockReader,
     snackbar: SnackbarHostState,
-    onFix: (AlarmWarning) -> Unit,
+    onFix: (AlarmRestriction) -> Unit,
     onCreate: () -> Unit,
     onEdit: (AlarmSet) -> Unit,
     onSetEnabled: (AlarmSet, Boolean) -> Unit,
@@ -75,7 +75,7 @@ fun HomeScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (warnings.isNotEmpty()) WarningCard(warnings, onFix)
+            if (restrictions.isNotEmpty()) WarningCard(restrictions, onFix)
             if (sets.isEmpty()) {
                 NoAlarms()
             } else {
@@ -128,17 +128,17 @@ private fun NoAlarms() {
 }
 
 @Composable
-private fun WarningCard(warnings: Set<AlarmWarning>, onFix: (AlarmWarning) -> Unit) {
+private fun WarningCard(restrictions: Set<AlarmRestriction>, onFix: (AlarmRestriction) -> Unit) {
     Card(
         Modifier.fillMaxWidth().padding(16.dp),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer),
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.warnings_title), style = MaterialTheme.typography.titleMedium)
-            warnings.forEach { warning ->
+            restrictions.forEach { restriction ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(warningText(warning), Modifier.weight(1f))
-                    TextButton({ onFix(warning) }) { Text(stringResource(R.string.fix)) }
+                    Text(warningText(restriction), Modifier.weight(1f))
+                    TextButton({ onFix(restriction) }) { Text(stringResource(R.string.fix)) }
                 }
             }
         }
@@ -203,13 +203,13 @@ private fun nextStartText(status: AlarmSetStatus, clock: PhoneClock): String {
 }
 
 @Composable
-private fun warningText(warning: AlarmWarning) = stringResource(
-    when (warning) {
-        AlarmWarning.NOTIFICATIONS_OFF -> R.string.warning_notifications
-        AlarmWarning.RINGING_NOTIFICATIONS_SILENT -> R.string.warning_ringing_notifications
-        AlarmWarning.EXACT_ALARMS_OFF -> R.string.warning_exact_alarms
-        AlarmWarning.FULL_SCREEN_ALERTS_OFF -> R.string.warning_full_screen
-        AlarmWarning.BATTERY_USE_RESTRICTED -> R.string.warning_battery
-        AlarmWarning.DO_NOT_DISTURB_SILENCES_ALARMS -> R.string.warning_do_not_disturb
+private fun warningText(restriction: AlarmRestriction) = stringResource(
+    when (restriction) {
+        AlarmRestriction.NOTIFICATIONS_OFF -> R.string.warning_notifications
+        AlarmRestriction.RINGING_NOTIFICATIONS_SILENT -> R.string.warning_ringing_notifications
+        AlarmRestriction.EXACT_ALARMS_OFF -> R.string.warning_exact_alarms
+        AlarmRestriction.FULL_SCREEN_ALERTS_OFF -> R.string.warning_full_screen
+        AlarmRestriction.BATTERY_USE_RESTRICTED -> R.string.warning_battery
+        AlarmRestriction.DO_NOT_DISTURB_SILENCES_ALARMS -> R.string.warning_do_not_disturb
     },
 )

@@ -1,6 +1,6 @@
-package io.github.fellenex.nfclock.clock
+package io.github.fellenex.nfclock.system
 
-import android.content.Context
+import android.content.ContentResolver
 import android.os.SystemClock
 import android.provider.Settings
 import io.github.fellenex.nfclock.domain.clock.ClockReader
@@ -10,11 +10,11 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** Reads the clocks of this phone. */
-class SystemClockReader(private val context: Context) : ClockReader {
+class SystemClockReader(private val contentResolver: ContentResolver) : ClockReader {
     override fun read() = PhoneClock(
         now = Instant.ofEpochMilli(System.currentTimeMillis()),
         sinceBoot = Duration.ofMillis(SystemClock.elapsedRealtime()),
-        bootCount = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0),
+        bootCount = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, 0),
         zone = ZoneId.systemDefault(),
     )
 }

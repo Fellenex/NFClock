@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.ringing
+package io.github.fellenex.nfclock.ui
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.fellenex.nfclock.R
 import io.github.fellenex.nfclock.domain.clock.ClockReader
-import io.github.fellenex.nfclock.ui.rememberCurrentClock
 import java.util.Date
 
 /** Shows the time, which alarm is ringing and how to silence it. */

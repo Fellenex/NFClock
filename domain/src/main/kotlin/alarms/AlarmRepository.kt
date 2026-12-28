@@ -2,7 +2,7 @@ package io.github.fellenex.nfclock.domain.alarms
 
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmState
 
-/** Keeps alarm sets, sessions and the last trusted clock. Only [AlarmEngine] uses it. */
+/** Keeps alarm sets, sessions and the last trusted clock. */
 interface AlarmRepository {
     suspend fun load(): AlarmState
 

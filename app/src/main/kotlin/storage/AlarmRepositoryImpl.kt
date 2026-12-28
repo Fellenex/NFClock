@@ -1,8 +1,7 @@
-package io.github.fellenex.nfclock.alarms
+package io.github.fellenex.nfclock.storage
 
 import io.github.fellenex.nfclock.domain.alarms.AlarmRepository
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmState
-import io.github.fellenex.nfclock.storage.AlarmDao
 import io.github.fellenex.nfclock.storage.data.AlarmTables
 
 /** Keeps alarms in the database. */

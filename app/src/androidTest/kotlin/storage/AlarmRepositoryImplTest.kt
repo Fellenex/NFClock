@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.alarms
+package io.github.fellenex.nfclock.storage
 
 import android.content.Context
 import androidx.room3.Room
@@ -11,7 +11,6 @@ import io.github.fellenex.nfclock.domain.alarms.data.AlarmSet
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmState
 import io.github.fellenex.nfclock.domain.alarms.data.SilencingStyle
 import io.github.fellenex.nfclock.domain.clock.LastTrustedClock
-import io.github.fellenex.nfclock.storage.AlarmDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

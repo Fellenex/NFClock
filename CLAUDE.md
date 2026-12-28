@@ -23,9 +23,9 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 - Give each top-level type its own file, enums included. Kotlin allows several in one file, but we don't do that.
 - Types nested in another stay with their parent, such as `AlarmSession.State` or the kinds of a sealed interface. If a second class has one as a property, move it to its own file: `PuzzleOperator` is in both `PuzzleQuestion` and `PuzzleQuestionType`. Do the same if it has rules of its own, as `PuzzleQuestionType` does.
 - Names say what a class is about without needing its package, such as `AlarmSession` instead of `Session`.
-- Group source files by subject, such as `alarms`, `mathPuzzles` and `clock`. Plain data types go in the subject's `data` subfolder, unless the subject has nothing else.
+- Group source files by subject in `:domain`, such as `alarms`, `mathPuzzles` and `clock`, and by the part of Android they deal with in `:app`, such as `ui`, `notifications` and `system`. Plain data types go in the subject's `data` subfolder, unless the subject has nothing else.
 - Give every class a short doc comment that says what it is for.
-- Values that someone might tune go in the subject's config class, such as `alarms/AlarmConfig.kt`. `DomainConfig` joins those classes.
+- Values that someone might tune go in the subject's config class, such as `alarms/AlarmConfig.kt`. `DomainConfig` joins those in `:domain`, and `AppConfig` adds those in `:app`.
 - Avoid `companion object`. Tunable values go in a config class, other fixed values in a private property, and another way to create an object in a second constructor. The exception is a test's `@MethodSource` lists, which JUnit needs to be static.
 - Put a function on the class whose data it uses, not loose in a file, whether it is `internal` or public. The exceptions are Compose screens and the test providers in `_support`.
 
@@ -49,4 +49,5 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 - Save draw.io diagrams as `.drawio.svg` and embed them as images.
 - If a Mermaid diagram needs its layout fought over, switch to draw.io.
 - Always use light versions, not dark.
+- Every class in the table of parts in [technical-design.md](docs/technical-design.md#structure) is also in the structure diagram.
 - Draw interfaces as UML balls and sockets, not class boxes.

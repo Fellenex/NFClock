@@ -58,13 +58,13 @@ To change the diagram, open `docs/structure.drawio.svg` in [draw.io](https://app
 | Part | Job |
 |---|---|
 | `AlarmRules` | Pure functions: when a set next rings, session changes and overlaps. Each `AlarmSet` works out its own start times and says what is wrong with it. |
-| `MathPuzzle` | Checks each answer and gives the next question. Screens use it directly, so it is not in the diagram. |
+| `MathPuzzle` | Checks each answer and gives the next question. Screens use it directly. |
 | `AlarmEngine` | Runs the rules and has the result carried out. Screens and receivers go through it to read or change alarm sets and sessions. Handles one request at a time. |
 | `AlarmReceiver` | Runs when an alarm that we set is due. Keeps the phone awake and calls the engine, so that ringing can start. |
 | `SystemEventReceiver` | Runs when Android announces a restart, an app update, a clock or time zone change, or that exact alarms are now allowed. Tells the engine to check again, and whether the clock was changed. |
 | `RingingService` | A foreground service that plays, vibrates and shows the notification while ringing |
 | `RingingActivity` | The screen over the lock screen |
-| `PhoneSettingsReader` | Reads the phone's settings that could stop alarms, and knows where the user can change them. Not in the diagram. |
+| `PhoneSettingsReader` | Reads the phone's settings that could stop alarms, and knows where the user can change them. `RingingService` also asks it whether Do Not Disturb is silencing the alarm. |
 | `NfcTagAccess` | Reads and writes tags. Provides two interfaces, `TagReader` and `TagWriter`. |
 
 ### What the engine needs from Android
@@ -116,7 +116,7 @@ Some classes in `:app` need an answer that has nothing to do with Android. `:dom
 | `RingingService` | Which sound to play, how loudly, and whether to vibrate, including during a phone call | Plays, vibrates and notices the call |
 | `NfcTagAccess` | Whether a tag is the right one, and the format of its code | Talks to the NFC hardware |
 | Tag and sound repositories | Whether a tag may be removed, and which sound copies are no longer needed | Changes the database and files |
-| Home screen | Which warnings to show, and what to say about the next alarm | Checks permissions and draws the screen |
+| Home screen | Which settings restrict alarms, for the warning card, and what to say about the next alarm | Checks permissions and draws the screen |
 
 ## Technology
 
@@ -372,7 +372,7 @@ Google's [reference page](https://developer.android.com/reference/android/app/Al
 | Screens that use tags | Automated tests on the emulator, with stand-ins for `TagReader` and `TagWriter` |
 | Sound, vibration, phone calls, real tags, and changes made by manufacturers | By hand on real phones, from [this list](real-phone-tests.md), because the emulator cannot show them |
 
-**Different values for testing.** `DomainConfig` holds the values that can be tuned, in two parts. `AlarmConfig` has the times that `AlarmRules` works with, such as how long an alarm rings (10 minutes), how early it can be skipped (4 hours) and how often ringing is checked (1 minute). `PuzzleConfig` has the number of questions in a puzzle and how hard they are. Tests pass in others: the device tests run the app through `DeviceTestApplication`, where an alarm rings for 15 seconds. The app itself always uses the defaults.
+**Different values for testing.** `DomainConfig` holds the values that can be tuned, in two parts. `AlarmConfig` has the times that `AlarmRules` works with, such as how long an alarm rings (10 minutes), how early it can be skipped (4 hours) and how often ringing is checked (1 minute). `PuzzleConfig` has the number of questions in a puzzle and how hard they are. `AppConfig` adds the values that only `:app` uses, such as how long each vibration lasts. Tests pass in others: the device tests run the app through `DeviceTestApplication`, where an alarm rings for 15 seconds. The app itself always uses the defaults.
 
 New tasks in `Taskfile.yml`: `build`, `test`, `test:explore`, `test:device`, `lint` and `install`.
 

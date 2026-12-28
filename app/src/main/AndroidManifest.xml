@@ -49,12 +49,12 @@
             android:foregroundServiceType="systemExempted" />
 
         <receiver
-            android:name=".alarms.AlarmReceiver"
+            android:name=".system.AlarmReceiver"
             android:directBootAware="true"
             android:exported="false" />
 
         <receiver
-            android:name=".alarms.SystemEventReceiver"
+            android:name=".system.SystemEventReceiver"
             android:directBootAware="true"
             android:exported="false">
             <intent-filter>

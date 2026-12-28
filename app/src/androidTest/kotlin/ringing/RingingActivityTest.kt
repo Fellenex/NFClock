@@ -82,7 +82,7 @@ class RingingActivityTest {
     fun stopsAtTheTimeLimitAndSaysItWasMissed() {
         ringWhileAsleep()
 
-        val limit = cleanup.container.config.alarm.ringFor.toMillis()
+        val limit = cleanup.container.config.domain.alarm.ringFor.toMillis()
         assertTrue("It did not stop", device.wait(Until.gone(By.text("Wake up")), limit + 10_000))
         assertNull(runBlocking { engine.overview.first() }.activeSession)
         assertTrue("The sound did not stop", device.wait({ !isPlayingAlarm() }, 5_000))

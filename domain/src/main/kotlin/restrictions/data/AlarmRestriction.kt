@@ -1,7 +1,7 @@
-package io.github.fellenex.nfclock.domain.warnings.data
+package io.github.fellenex.nfclock.domain.restrictions.data
 
-/** Something about the phone that would stop alarms from working. */
-enum class AlarmWarning {
+/** Something in the phone's settings that would stop alarms from working. The home screen warns about each one. */
+enum class AlarmRestriction {
     NOTIFICATIONS_OFF,
 
     /** The notifications for ringing alarms are off or silent, so the ringing screen cannot open. */

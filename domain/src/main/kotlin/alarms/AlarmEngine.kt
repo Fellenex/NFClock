@@ -56,10 +56,10 @@ class AlarmEngine(
         rules.save(state, clock, set.copy(id = (state.sets.maxOfOrNull { it.id } ?: 0) + 1))
     }
 
-    suspend fun change(set: AlarmSet): AlarmRefusal? = change(set.id) { set }
+    suspend fun change(set: AlarmSet): AlarmRefusal? = edit(set.id) { set }
 
     suspend fun setEnabled(alarmSetId: Long, enabled: Boolean): AlarmRefusal? =
-        change(alarmSetId) { it.copy(enabled = enabled) }
+        edit(alarmSetId) { it.copy(enabled = enabled) }
 
     suspend fun delete(alarmSetId: Long): AlarmRefusal? =
         handle { state, clock -> rules.delete(state, clock, alarmSetId) }
@@ -67,12 +67,13 @@ class AlarmEngine(
     suspend fun silence(session: AlarmSession.Key): AlarmRefusal? =
         handle { state, clock -> rules.silence(state, clock, session) }
 
-    private suspend fun change(alarmSetId: Long, change: (AlarmSet) -> AlarmSet) = handle { state, clock ->
+    /** Saves what [edited] makes of the stored alarm set. */
+    private suspend fun edit(alarmSetId: Long, edited: (AlarmSet) -> AlarmSet) = handle { state, clock ->
         val old = state.set(alarmSetId)
         if (old == null) {
             rules.catchUp(state, clock).copy(refusal = AlarmRefusal.UNKNOWN_SET)
         } else {
-            rules.save(state, clock, change(old))
+            rules.save(state, clock, edited(old))
         }
     }
 

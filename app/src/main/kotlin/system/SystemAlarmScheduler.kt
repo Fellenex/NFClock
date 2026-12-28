@@ -1,4 +1,4 @@
-package io.github.fellenex.nfclock.alarms
+package io.github.fellenex.nfclock.system
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -10,11 +10,13 @@ import io.github.fellenex.nfclock.domain.alarms.AlarmScheduler
 import java.time.Instant
 
 /** Sets alarms with Android's [AlarmManager], which wake [AlarmReceiver]. */
-class SystemAlarmScheduler(private val context: Context) : AlarmScheduler {
-    private val alarmManager = context.getSystemService(AlarmManager::class.java)
+class SystemAlarmScheduler(private val context: Context, private val alarmManager: AlarmManager) : AlarmScheduler {
+    /** Names of our own, which only have to differ from each other. Android gives them no meaning. */
+    private val nextRing = "next_ring"
+    private val check = "check"
 
     override fun setNextRing(at: Instant?) {
-        val operation = operation("next_ring")
+        val operation = operation(nextRing)
         when {
             at == null -> alarmManager.cancel(operation)
             canBeExact() -> {
@@ -31,7 +33,7 @@ class SystemAlarmScheduler(private val context: Context) : AlarmScheduler {
     }
 
     override fun setCheck(at: Instant?) {
-        val operation = operation("check")
+        val operation = operation(check)
         when {
             at == null -> alarmManager.cancel(operation)
             canBeExact() ->

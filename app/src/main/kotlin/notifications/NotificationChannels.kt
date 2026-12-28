@@ -4,11 +4,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
-import androidx.core.net.toUri
 import io.github.fellenex.nfclock.R
+import io.github.fellenex.nfclock.sounds.SoundRepository
 
 /** The kinds of notification, which the user can set up separately in Android's settings. */
-class NotificationChannels(private val context: Context) {
+class NotificationChannels(
+    private val context: Context,
+    private val notificationManager: NotificationManager,
+    private val sounds: SoundRepository,
+) {
     /** Silent, because RingingService plays the sound. */
     val ringing = "ringing"
 
@@ -18,15 +22,14 @@ class NotificationChannels(private val context: Context) {
 
     fun create() {
         val alarmAudio = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
-        val sound = "android.resource://${context.packageName}/${R.raw.bundled_alarm}".toUri()
-        context.getSystemService(NotificationManager::class.java).createNotificationChannels(
+        notificationManager.createNotificationChannels(
             listOf(
                 channel(ringing, R.string.channel_ringing, NotificationManager.IMPORTANCE_HIGH).apply {
                     setSound(null, null)
                 },
                 channel(ringingWithSound, R.string.channel_ringing_with_sound, NotificationManager.IMPORTANCE_HIGH)
                     .apply {
-                        setSound(sound, alarmAudio)
+                        setSound(sounds.bundledSound(), alarmAudio)
                         enableVibration(true)
                     },
                 channel(missed, R.string.channel_missed, NotificationManager.IMPORTANCE_DEFAULT),

@@ -18,11 +18,9 @@ import kotlinx.coroutines.launch
 /** Plays, vibrates and shows a notification for as long as [ServiceAlarmRinger] has an alarm. */
 class RingingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    /** Much longer than the time between checks, each of which renews it. */
-    private val stayAwakeMillis = 5 * 60_000L
     private lateinit var container: AppContainer
-    private lateinit var player: AlarmPlayer
+    private val player get() = container.alarmPlayer
+    private val config get() = container.config.ringing
     private lateinit var wakeLock: PowerManager.WakeLock
     private var shown: RingingAlarm? = null
     private var notificationId = 1
@@ -32,8 +30,7 @@ class RingingService : Service() {
     override fun onCreate() {
         super.onCreate()
         container = (application as NFClockApplication).container
-        player = AlarmPlayer(this, container.config.alarm)
-        wakeLock = getSystemService(PowerManager::class.java)
+        wakeLock = container.powerManager
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nfclock:ringing")
             .apply { setReferenceCounted(false) }
     }
@@ -59,7 +56,7 @@ class RingingService : Service() {
 
     /** Runs until the next alarm or check replaces [alarm]. */
     private suspend fun ring(alarm: RingingAlarm) {
-        wakeLock.acquire(stayAwakeMillis)
+        wakeLock.acquire(config.stayAwakeFor.toMillis())
         val before = shown
         if (before?.session != alarm.session || before.alarmNumber != alarm.alarmNumber) {
             // Android opens the ringing screen only for a new notification, not for an updated one.
@@ -73,7 +70,7 @@ class RingingService : Service() {
             }
             // The check alarm does the same, but Android may deliver it late.
             if (container.clockReader.read().now >= alarm.checkAt) container.engine.reconcile()
-            delay(1_000)
+            delay(config.updateEvery.toMillis())
         }
     }
 

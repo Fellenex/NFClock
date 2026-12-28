@@ -28,9 +28,8 @@ import io.github.fellenex.nfclock.domain.alarms.data.AlarmRefusal
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmSchedule
 import io.github.fellenex.nfclock.domain.alarms.data.AlarmSet
 import io.github.fellenex.nfclock.domain.alarms.data.SilencingStyle
-import io.github.fellenex.nfclock.domain.warnings.data.AlarmWarning
+import io.github.fellenex.nfclock.domain.restrictions.data.AlarmRestriction
 import kotlinx.coroutines.launch
-import java.time.LocalTime
 
 /** The id that the form uses for an alarm that does not exist yet. */
 private const val NEW_SET = 0L
@@ -47,10 +46,10 @@ fun MainScreens(container: AppContainer) {
     var editedSetId by rememberSaveable { mutableStateOf<Long?>(null) }
     var isBusy by remember { mutableStateOf(false) }
 
-    var warnings by remember { mutableStateOf(emptySet<AlarmWarning>()) }
+    var restrictions by remember { mutableStateOf(emptySet<AlarmRestriction>()) }
     LifecycleResumeEffect(sets) {
         // Coming back from Android's settings also resumes, so the card goes away once a problem is fixed.
-        warnings = container.phoneSettingsReader.read().warnings(sets.map { it.set })
+        restrictions = container.phoneSettingsReader.read().restrictions(sets.map { it.set })
         onPauseOrDispose {}
     }
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -72,13 +71,13 @@ fun MainScreens(container: AppContainer) {
 
     val editedSet = when (val id = editedSetId) {
         null -> null
-        NEW_SET -> newAlarmSet(container.config.alarm)
+        NEW_SET -> newAlarmSet(container.config.domain.alarm)
         else -> sets.find { it.set.id == id }?.set
     }
     if (editedSet == null) {
         HomeScreen(
             sets = sets,
-            warnings = warnings,
+            restrictions = restrictions,
             clockReader = container.clockReader,
             snackbar = snackbar,
             onFix = { context.openSettings(container.phoneSettingsReader.settingsFor(it)) },
@@ -110,7 +109,7 @@ fun MainScreens(container: AppContainer) {
 
 private fun newAlarmSet(config: AlarmConfig) = AlarmSet(
     id = NEW_SET,
-    schedule = AlarmSchedule.Classic(LocalTime.of(7, 0), config.defaultSnoozeMinutes),
+    schedule = AlarmSchedule.Classic(config.defaultStart, config.defaultSnoozeMinutes),
     silencing = SilencingStyle.ScreenTap,
     soundIds = listOf(config.bundledSoundId),
 )
