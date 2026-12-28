@@ -7,10 +7,24 @@ kotlin {
     jvmToolchain(17)
 }
 
+// Android 8 has only the Java 8 parts of java.time. Newer calls would compile, then crash on older phones.
+tasks.compileKotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+        freeCompilerArgs.add("-Xjdk-release=1.8")
+    }
+}
+tasks.compileJava {
+    options.release = 8
+}
+
 dependencies {
+    implementation(libs.coroutines.core)
     testImplementation(platform(libs.junit.bom))
     testImplementation(kotlin("test"))
+    testImplementation(kotlin("reflect"))
     testImplementation(libs.junit.jupiter.params)
+    testImplementation(libs.coroutines.test)
 }
 
 tasks.test {

@@ -58,12 +58,13 @@ To change the diagram, open `docs/structure.drawio.svg` in [draw.io](https://app
 | Part | Job |
 |---|---|
 | `AlarmRules` | Pure functions: when a set next rings, session changes and overlaps. Each `AlarmSet` works out its own start times and says what is wrong with it. |
-| `MathPuzzle` | Checks each answer and gives the next question. Screens use it directly, so it is not in the diagram. |
+| `MathPuzzle` | Checks each answer and gives the next question. Screens use it directly. |
 | `AlarmEngine` | Runs the rules and has the result carried out. Screens and receivers go through it to read or change alarm sets and sessions. Handles one request at a time. |
 | `AlarmReceiver` | Runs when an alarm that we set is due. Keeps the phone awake and calls the engine, so that ringing can start. |
 | `SystemEventReceiver` | Runs when Android announces a restart, an app update, a clock or time zone change, or that exact alarms are now allowed. Tells the engine to check again, and whether the clock was changed. |
 | `RingingService` | A foreground service that plays, vibrates and shows the notification while ringing |
 | `RingingActivity` | The screen over the lock screen |
+| `PhoneSettingsReader` | Reads the phone's settings that could stop alarms, and knows where the user can change them. `RingingService` also asks it whether Do Not Disturb is silencing the alarm. |
 | `NfcTagAccess` | Reads and writes tags. Provides two interfaces, `TagReader` and `TagWriter`. |
 
 ### What the engine needs from Android
@@ -74,7 +75,7 @@ The engine decides, for example, that a "missed alarm" notification is needed. S
 |---|---|---|
 | `AlarmRepository` | Loads and saves alarm sets, sessions and the last trusted clock. Only the engine uses it. | `AlarmRepositoryImpl`, using `AlarmDao` |
 | `AlarmScheduler` | Sets and cancels alarms | `SystemAlarmScheduler`, using `AlarmManager` |
-| `AlarmRinger` | Starts and stops ringing | A few lines that start and stop `RingingService` |
+| `AlarmRinger` | Starts and stops ringing | `ServiceAlarmRinger`, which starts `RingingService`. The service stops itself when nothing should be ringing. |
 | `AlarmNotifier` | Shows "missed alarm" notifications | `SystemAlarmNotifier`, using `NotificationManager` |
 | `ClockReader` | Reads the time, time since the phone started, boot count and time zone | `SystemClockReader`, using `System`, `SystemClock` and `Settings.Global` |
 
@@ -115,7 +116,7 @@ Some classes in `:app` need an answer that has nothing to do with Android. `:dom
 | `RingingService` | Which sound to play, how loudly, and whether to vibrate, including during a phone call | Plays, vibrates and notices the call |
 | `NfcTagAccess` | Whether a tag is the right one, and the format of its code | Talks to the NFC hardware |
 | Tag and sound repositories | Whether a tag may be removed, and which sound copies are no longer needed | Changes the database and files |
-| Home screen | Which warnings to show, and what to say about the next alarm | Checks permissions and draws the screen |
+| Home screen | Which settings restrict alarms, for the warning card, and what to say about the next alarm | Checks permissions and draws the screen |
 
 ## Technology
 
@@ -159,6 +160,8 @@ Everything is in [device-protected storage](https://developer.android.com/privac
 | `alarm_due_at` | When the current alarm was due, even if the phone started ringing later. The 10-minute limit counts from here. |
 | `ended_at` | What the clock said when the session finished |
 | `clock_offset`, `boot_count` | As they were when an active session was last updated |
+
+The `sound`, `tag` and `settings` tables are added in the steps that need them. Until then, `sound_id` is always 1, the bundled sound. The layout of each version of the database is kept in `app/schemas`, so that upgrades can be checked.
 
 In Kotlin, mode and silencing style are sealed types, so a Classic alarm with an end time cannot exist in code.
 
@@ -247,11 +250,11 @@ Only two alarms are ever set with Android. Setting one again replaces the old on
 | Next ring | `setAlarmClock` | The earliest upcoming start, Marathon alarm or snooze end. It also shows the alarm icon in the status bar. |
 | Check | `setExactAndAllowWhileIdle` | While ringing, runs `reconcile()` after one minute or at the time limit, whichever is sooner |
 
-**The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. `AlarmReceiver` also sets a check before it does anything else, which covers a crash partway through `reconcile()`. The service keeps its own timer for the time limit, and the check alarm is the backup.
+**The check alarm brings ringing back.** If the app crashes or is stopped while ringing, the next check restarts it within about a minute. `AlarmReceiver` also sets a check before it does anything else, which covers a crash partway through `reconcile()`. The service also runs `reconcile()` itself at the time each check is due, in case Android delivers the alarm late.
 
 On Android 12 and 12L, the user can take away the exact alarm permission. Android then stops the app and cancels its alarms without telling it. Without the permission, Android allows only inexact alarms, and those [may not start a foreground service](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start).
 
-The home screen then warns that alarms will not work, with a link to the setting. As a backup, the scheduler sets an inexact alarm. If the service cannot start, `AlarmReceiver` posts a full-screen notification that plays the alarm sound itself. Android 13 and later are not affected, because users cannot switch off `USE_EXACT_ALARM`.
+The home screen then warns that alarms will not work, with a link to the setting. As a backup, the scheduler sets an inexact alarm. If the service cannot start, `ServiceAlarmRinger` posts a full-screen notification that plays the alarm sound itself. Android 13 and later are not affected, because users cannot switch off `USE_EXACT_ALARM`.
 
 `setAlarmClock` [works while the phone is idle and may start a foreground service](https://developer.android.com/reference/android/app/AlarmManager).
 
@@ -354,7 +357,7 @@ Android reports only the Do Not Disturb rules in force right now, through `getCu
 
 There is no internet permission.
 
-Google's [reference page](https://developer.android.com/reference/android/app/AlarmManager) names only `SCHEDULE_EXACT_ALARM` for `setAlarmClock`. `USE_EXACT_ALARM` alone was enough in a trial on an Android 16 emulator, and step 3 tests it on Android 13 as well.
+Google's [reference page](https://developer.android.com/reference/android/app/AlarmManager) names only `SCHEDULE_EXACT_ALARM` for `setAlarmClock`. `USE_EXACT_ALARM` alone was enough in tests on Android 13 and 16 emulators.
 
 ## Testing
 
@@ -364,11 +367,12 @@ Google's [reference page](https://developer.android.com/reference/android/app/Al
 | Problems nobody thought of | Random timelines, run by hand with `task test:explore` and not by the automated checks. They check that no alarm is lost, no session gets stuck, and a second `catchUp()` changes nothing. The seeds come from the current time, so every run is different, and a failure names its seed. Anything found becomes a unit test. |
 | Engine | Unit tests in `:domain`, with stand-ins for its five interfaces |
 | Repositories | Tests with a real Room database |
-| Ringing over the lock screen, restarts, the app being killed or stopped while ringing | Automated tests on the emulator from `task emulator` |
+| Creating alarms on screen, and ringing over the lock screen | Automated tests on the emulator from `task emulator` |
+| Restarts, clock changes, and the app being killed while ringing | By hand on the emulator with `adb`, because each of them also stops or upsets the test itself |
 | Screens that use tags | Automated tests on the emulator, with stand-ins for `TagReader` and `TagWriter` |
-| Reading and writing real tags | By hand on real phones, because the emulator has no NFC |
+| Sound, vibration, phone calls, real tags, and changes made by manufacturers | By hand on real phones, from [this list](real-phone-tests.md), because the emulator cannot show them |
 
-**Different values for testing.** `DomainConfig` holds the values that can be tuned, in two parts. `AlarmConfig` has the times that `AlarmRules` works with, such as how long an alarm rings (10 minutes), how early it can be skipped (4 hours) and how often ringing is checked (1 minute). `PuzzleConfig` has the number of questions in a puzzle and how hard they are. A debug build can pass in others, such as ringing for 30 seconds. The released app always uses the defaults.
+**Different values for testing.** `DomainConfig` holds the values that can be tuned, in two parts. `AlarmConfig` has the times that `AlarmRules` works with, such as how long an alarm rings (10 minutes), how early it can be skipped (4 hours) and how often ringing is checked (1 minute). `PuzzleConfig` has the number of questions in a puzzle and how hard they are. `AppConfig` adds the values that only `:app` uses, such as how long each vibration lasts. Tests pass in others: the device tests run the app through `DeviceTestApplication`, where an alarm rings for 15 seconds. The app itself always uses the defaults.
 
 New tasks in `Taskfile.yml`: `build`, `test`, `test:explore`, `test:device`, `lint` and `install`.
 

@@ -23,9 +23,9 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 - Give each top-level type its own file, enums included. Kotlin allows several in one file, but we don't do that.
 - Types nested in another stay with their parent, such as `AlarmSession.State` or the kinds of a sealed interface. If a second class has one as a property, move it to its own file: `PuzzleOperator` is in both `PuzzleQuestion` and `PuzzleQuestionType`. Do the same if it has rules of its own, as `PuzzleQuestionType` does.
 - Names say what a class is about without needing its package, such as `AlarmSession` instead of `Session`.
-- Group source files by subject, such as `alarms`, `mathPuzzles` and `clock`. Plain data types go in the subject's `data` subfolder, unless the subject has nothing else.
+- Group source files by subject in `:domain`, such as `alarms`, `mathPuzzles` and `clock`, and by the part of Android they deal with in `:app`, such as `ui`, `notifications` and `system`. Plain data types go in the subject's `data` subfolder, unless the subject has nothing else.
 - Give every class a short doc comment that says what it is for.
-- Values that someone might tune go in the subject's config class, such as `alarms/AlarmConfig.kt`. `DomainConfig` joins those classes.
+- Values that someone might tune go in the subject's config class, such as `alarms/AlarmConfig.kt`. `DomainConfig` joins those in `:domain`, and `AppConfig` adds those in `:app`.
 - Avoid `companion object`. Tunable values go in a config class, other fixed values in a private property, and another way to create an object in a second constructor. The exception is a test's `@MethodSource` lists, which JUnit needs to be static.
 - Put a function on the class whose data it uses, not loose in a file, whether it is `internal` or public. The exceptions are Compose screens and the test providers in `_support`.
 
@@ -40,11 +40,14 @@ If something fits here and in a decisions file, put it in the decisions. Claude 
 - Functions that build test data go in `_support/<What>Provider.kt`, such as `AlarmSetProvider.kt`.
 - Put setup that most tests in a class share in properties of that class. JUnit makes a new object for each test, so nothing carries over.
 - When tests differ only in their data, write one `@ParameterizedTest` with a `@MethodSource`, and name each case with `argumentSet`. Keep separate tests where the steps differ.
-- Unit tests give the same result every time. Random tests go in `_explore`, tagged `explore`, and only run with `task test:explore`. Turn anything they find into a unit test.
+- Never wait out a real time limit. Pass in a config with short times: device tests get theirs from `_support/DeviceTestApplication.kt`. The installed app always uses the real times, so make a check that would need waiting a device test, not one done by hand.
+- Add anything the emulator cannot check to [real-phone-tests.md](docs/real-phone-tests.md).
+- Unit tests give the same result every time. Random tests go in `_explore`, tagged `explore`, and only run with `task test:explore`. That task is for the owner to run: Claude does not run it unless asked, and neither does CI. Turn anything they find into a unit test.
 
 ## Diagrams
 
 - Save draw.io diagrams as `.drawio.svg` and embed them as images.
 - If a Mermaid diagram needs its layout fought over, switch to draw.io.
 - Always use light versions, not dark.
+- Every class in the table of parts in [technical-design.md](docs/technical-design.md#structure) is also in the structure diagram.
 - Draw interfaces as UML balls and sockets, not class boxes.

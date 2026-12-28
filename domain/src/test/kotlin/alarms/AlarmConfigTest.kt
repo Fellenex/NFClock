@@ -2,6 +2,7 @@ package io.github.fellenex.nfclock.domain.alarms
 
 import io.github.fellenex.nfclock.domain._support.hours
 import io.github.fellenex.nfclock.domain._support.minutes
+import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -18,6 +19,9 @@ class AlarmConfigTest {
             clockTolerance = 5.minutes,
             sameStartWithin = 6.minutes,
             keepSessionsFor = 240.hours,
+            volumeDuringCall = 0.5f,
+            bundledSoundId = 7,
+            defaultStart = LocalTime.of(8, 0),
         )
         val byPosition = AlarmConfig(
             1.minutes,
@@ -27,6 +31,9 @@ class AlarmConfigTest {
             5.minutes,
             6.minutes,
             240.hours,
+            0.5f,
+            7,
+            LocalTime.of(8, 0),
         )
         assertEquals(byName, byPosition)
     }
